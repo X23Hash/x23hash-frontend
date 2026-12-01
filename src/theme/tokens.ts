@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 // v0.2 디자인 토큰(Dev v0.2 · E, 컬렉션 TMX Night). 원본은 UI 페이지 00-A입니다.
 export const tokens = {
   background: "#12110F", // color/canvas
@@ -21,8 +23,9 @@ export const tokens = {
 } as const;
 
 // 하단 내비(48pt)의 아래 여백. 시안은 홈 인디케이터 영역에 6pt 겹쳐 놓습니다.
+// Android는 시스템 내비게이션 바(버튼 3개면 48dp)에 버튼이 있어 겹치지 않게 그 위로 띄웁니다.
 export const tabBarBottom = (bottomInset: number) =>
-  Math.max(bottomInset - 6, 16);
+  Platform.OS === "android" ? bottomInset + 12 : Math.max(bottomInset - 6, 16);
 
 // 텍스트 스타일 11종. 행간은 시안의 비율을 px로 환산한 값입니다.
 export const type = {

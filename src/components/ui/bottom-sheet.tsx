@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { holdOverlay } from "./overlay-state";
 
@@ -29,6 +30,7 @@ export function BottomSheet({
   // 기본 여백·간격 대신 자체 배치를 쓰는 시트(예: 전체보기)가 덮어씁니다.
   style?: StyleProp<ViewStyle>;
 }>) {
+  const insets = useSafeAreaInsets();
   const [backdrop] = useState(() => new Animated.Value(0));
   const [translateY] = useState(() => new Animated.Value(10000));
   const entered = useRef(false);
@@ -66,7 +68,13 @@ export function BottomSheet({
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.sheet, style, { transform: [{ translateY }] }]}
+        style={[
+          styles.sheet,
+          // 시안의 아래 여백은 40(iOS 홈 인디케이터 34 + 6). Android 시스템 내비게이션 바(48dp)처럼 더 높으면 그만큼 늘립니다.
+          { paddingBottom: Math.max(40, insets.bottom + 6) },
+          style,
+          { transform: [{ translateY }] },
+        ]}
         onLayout={(event) => {
           if (entered.current) return;
           entered.current = true;
