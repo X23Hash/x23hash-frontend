@@ -144,8 +144,9 @@ export function FeedScreen({
               }
             />
           }
+          // 끝에 닿기 전에 미리 받습니다: 남은 글이 3개쯤일 때 다음 쪽을 조회합니다.
           onEndReached={feed.loadMore}
-          onEndReachedThreshold={0.5}
+          onEndReachedThreshold={3}
           scrollEventThrottle={16}
           onScroll={(event) => {
             // 탭이 숨겨지는 순간 브라우저가 쏘는 0 스크롤 이벤트로 추적 위치가 깨지지 않게 합니다.
