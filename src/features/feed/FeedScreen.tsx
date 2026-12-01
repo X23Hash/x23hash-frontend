@@ -118,7 +118,12 @@ export function FeedScreen({
           contentContainerStyle={
             feed.items.length === 0 ? { flexGrow: 1 } : undefined
           }
-          pagingEnabled
+          // 살짝만 밀어도 다음 글로 넘어갑니다: 손을 뗄 때의 방향만 보고 한 칸 넘깁니다(멈춘 채 놓으면 가까운 쪽).
+          // pagingEnabled는 반 넘게 밀려야(Android는 예상 도착점이 반을 넘어야) 넘어가 무겁게 느껴졌습니다.
+          // 웹은 snapToInterval을 지원하지 않아 브라우저 스냅(pagingEnabled)을 그대로 씁니다.
+          pagingEnabled={Platform.OS === "web"}
+          snapToInterval={Platform.OS === "web" ? undefined : height}
+          disableIntervalMomentum
           decelerationRate="fast"
           getItemLayout={(_, index) => ({
             length: height,
