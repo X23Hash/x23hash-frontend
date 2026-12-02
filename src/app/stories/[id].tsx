@@ -1,5 +1,6 @@
 import { backgroundFor } from "@/features/feed/api/feed-api";
 import { StoryBackground } from "@/features/feed/components/story-background";
+import { markBrowsed } from "@/features/onboarding/progress";
 import { deletePost, getMyPost, getPost, updatePost } from "@/features/posts/api";
 import { invalidateFeed } from "@/features/posts/feed-refresh";
 import type { PostView } from "@/features/posts/types";
@@ -11,7 +12,11 @@ import {
   EditDonePage,
 } from "@/features/stories/StoryStatusPages";
 import { EditScreen } from "@/features/writing/EditScreen";
-import { WritingSessionProvider } from "@/features/writing/writing-session";
+import { ExitConfirm } from "@/features/writing/EditorScreen";
+import {
+  useWritingSession,
+  WritingSessionProvider,
+} from "@/features/writing/writing-session";
 import { ApiError } from "@/lib/api";
 import { formatStamp } from "@/lib/format";
 import { randomId } from "@/lib/ids";
@@ -21,6 +26,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 // 05.03–05.07·05.11: 내 마음 상세와 수정·삭제 흐름. 한 라우트 안의 단계로 다룹니다.
 type Phase = "view" | "edit" | "edited" | "confirmDelete" | "deleted";
+
+// 05.06 수정 단계. 고친 내용이 있으면 닫을 때(화면의 뒤로·시스템 뒤로) 나가기 확인(02.11)을 거칩니다
+// (이벤트 정의 문서 기준, 사용자 결정 2026-12-02). 고치던 내용은 상세를 보는 동안 남아 있습니다.
+function EditPhase({
+  original,
+  save,
+  onClose,
+}: {
+  original: string;
+  save: (body: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { draft } = useWritingSession();
+  const [asking, setAsking] = useState(false);
+  const back = () => (draft.body !== original ? setAsking(true) : onClose());
+  usePreventRemove(true, back);
+  if (asking)
+    return <ExitConfirm onKeep={() => setAsking(false)} onLeave={onClose} />;
+  return <EditScreen original={original} save={save} onBack={back} />;
+}
 
 // 공유 링크 공개 상세와 내 마음 상세(mine=1)를 함께 처리합니다.
 // 없거나 공개 중단·차단이면 서버가 404로 거부해 열람 불가를 표시합니다.
@@ -53,15 +78,19 @@ export default function StoryRoute() {
   useEffect(() => {
     queueMicrotask(load);
   }, [load]);
-  // 수정·삭제 확인·수정 완료에서의 뒤로는 상세로 돌아갑니다. 삭제 완료의 뒤로는 그대로 나갑니다.
+  // 삭제 확인·수정 완료에서의 뒤로는 상세로 돌아갑니다(수정 중의 뒤로는 EditPhase가 처리). 삭제 완료의 뒤로는 그대로 나갑니다.
   usePreventRemove(
-    phase === "edit" || phase === "edited" || phase === "confirmDelete",
+    phase === "edited" || phase === "confirmDelete",
     () => {
       if (!deleting) setPhase("view");
     },
   );
-  const leave = () =>
-    router.canGoBack() ? router.back() : router.replace("/");
+  // 공유 링크로 들어와 피드로 넘어가면 첫 방문 시뮬레이션을 띄우지 않습니다(사용자 결정 2026-12-02).
+  const toFeed = () => {
+    if (mine !== "1") markBrowsed();
+    router.replace("/");
+  };
+  const leave = () => (router.canGoBack() ? router.back() : toFeed());
   const open = (next: Phase) => {
     operation.current = null;
     setDeleteError(null);
@@ -106,9 +135,9 @@ export default function StoryRoute() {
       initialBody={post?.body}
     >
       {phase === "edit" && post ? (
-        <EditScreen
+        <EditPhase
           original={post.body}
-          onBack={() => setPhase("view")}
+          onClose={() => setPhase("view")}
           save={async (body) => {
             operation.current ??= randomId();
             const updated = await updatePost(post.id, body, operation.current);
@@ -148,7 +177,7 @@ export default function StoryRoute() {
             onDelete={owned ? () => open("confirmDelete") : undefined}
             onShare={() => setSheet("share")}
             onExplore={() =>
-              router.canGoBack() ? router.dismissTo("/") : router.replace("/")
+              router.canGoBack() ? router.dismissTo("/") : toFeed()
             }
           />
           {sheet && (

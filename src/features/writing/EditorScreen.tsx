@@ -9,6 +9,28 @@ import { BodyInput } from "./BodyInput";
 import { characters, validBody } from "./body-rules";
 import { useWritingSession } from "./writing-session";
 
+// 02.11 나가기 확인. 새 글 쓰기와 글 수정(05.06)이 함께 씁니다.
+export function ExitConfirm({
+  onKeep,
+  onLeave,
+}: {
+  onKeep: () => void;
+  onLeave: () => void;
+}) {
+  return (
+    <StatusPage
+      icon="pause"
+      title="잠시 쉬어갈까요?"
+      description={
+        "쓰던 마음은 초안으로 남겨둘게요.\n돌아오면 이어서 쓸 수 있어요."
+      }
+    >
+      <Button label="계속 쓰기" onPress={onKeep} />
+      <Button variant="secondary" label="나중에 쓰기" onPress={onLeave} />
+    </StatusPage>
+  );
+}
+
 // 02.03 글쓰기 시작 · 02.05 빈 글 오류 · 02.06 긴 글 · 02.10 초안 이어쓰기 · 02.11 나가기 확인입니다.
 export function EditorScreen({
   onExit,
@@ -28,18 +50,7 @@ export function EditorScreen({
   const empty = draft.body.trim().length === 0;
   const error = emptyError && empty;
   if (exitRequested)
-    return (
-      <StatusPage
-        icon="pause"
-        title="잠시 쉬어갈까요?"
-        description={
-          "쓰던 마음은 초안으로 남겨둘게요.\n돌아오면 이어서 쓸 수 있어요."
-        }
-      >
-        <Button label="계속 쓰기" onPress={onKeepEditing} />
-        <Button variant="secondary" label="나중에 쓰기" onPress={onExit} />
-      </StatusPage>
-    );
+    return <ExitConfirm onKeep={onKeepEditing} onLeave={onExit} />;
   if (resuming)
     return (
       <StatusPage

@@ -6,6 +6,7 @@ import {
 } from "@/features/onboarding/episodes";
 import { OnboardingScreen } from "@/features/onboarding/OnboardingScreen";
 import {
+  assignEpisode,
   historyFor,
   clearProgress,
   loadProgress,
@@ -13,15 +14,6 @@ import {
 } from "@/features/onboarding/progress";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-
-// 세 에피소드 균등 배정. 암호학적 난수를 쓰고, 없는 실행 환경에서만 Math.random으로 대신합니다.
-const assign = (): EpisodeId => {
-  const crypto = (globalThis as { crypto?: Crypto }).crypto;
-  const value = crypto?.getRandomValues
-    ? crypto.getRandomValues(new Uint32Array(1))[0]
-    : Math.floor(Math.random() * 2 ** 32);
-  return episodeIds[value % episodeIds.length];
-};
 
 // 미완료 진행은 저장된 장면을 복원하고, 없으면 세 에피소드를 균등 배정합니다.
 // 시스템 뒤로는 직전 장면을 복원하고, 첫 장면에서는 둘러보기 이력을 남긴 채 그대로 나갑니다.
@@ -37,7 +29,7 @@ export default function OnboardingRoute() {
     const saved = forced ? null : loadProgress();
     if (saved && !saved.done) return saved;
     const assigned = {
-      episode: forced ? (sim as EpisodeId) : (saved?.episode ?? assign()),
+      episode: forced ? (sim as EpisodeId) : (saved?.episode ?? assignEpisode()),
       scene: "enter" as SceneId,
       done: false,
     };
