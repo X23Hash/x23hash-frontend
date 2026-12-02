@@ -8,8 +8,28 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, type PropsWithChildren } from "react";
+import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import {
+  SafeAreaInsetsContext,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+
+// 상태 표시가 화면 옆에 있어 위쪽 안전 영역이 0인 기기(iPhone Duo, 접은 화면·펼친 화면 모두)에서는
+// 헤더가 화면 맨 위에 붙습니다. 앱에서는 위쪽 여백을 최소 24pt로 올려 모든 화면에 한 번에 적용합니다
+// (헤더 가운데가 듀오의 카메라 높이와 맞는 값).
+// 웹은 브라우저가 화면 위를 차지하므로 그대로 둡니다.
+const minTop = 24;
+function TopInsetFloor({ children }: PropsWithChildren) {
+  const insets = useSafeAreaInsets();
+  if (Platform.OS === "web" || insets.top >= minTop) return children;
+  return (
+    <SafeAreaInsetsContext.Provider value={{ ...insets, top: minTop }}>
+      {children}
+    </SafeAreaInsetsContext.Provider>
+  );
+}
 
 void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
@@ -27,31 +47,33 @@ export default function RootLayout() {
   return (
     // 로그인·복원 완료 직후 게스트 숨김을 계정으로 병합합니다(서버 정책: 로그인 직후 1회).
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider onAuthenticated={() => void mergeGuestHidden()}>
-        <WritingSessionProvider>
-          <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              animation: "slide_from_right",
-              contentStyle: { backgroundColor: tokens.background },
-            }}
-          >
-            {/* 로그인·약관 동의는 원래 화면 위에 시트로 뜹니다(07.02·07.03·07.06). */}
-            {["login", "consent"].map((name) => (
-              <Stack.Screen
-                key={name}
-                name={name}
-                options={{
-                  presentation: "transparentModal",
-                  animation: "fade",
-                  contentStyle: { backgroundColor: "transparent" },
-                }}
-              />
-            ))}
-          </Stack>
-        </WritingSessionProvider>
-      </AuthProvider>
+      <TopInsetFloor>
+        <AuthProvider onAuthenticated={() => void mergeGuestHidden()}>
+          <WritingSessionProvider>
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                animation: "slide_from_right",
+                contentStyle: { backgroundColor: tokens.background },
+              }}
+            >
+              {/* 로그인·약관 동의는 원래 화면 위에 시트로 뜹니다(07.02·07.03·07.06). */}
+              {["login", "consent"].map((name) => (
+                <Stack.Screen
+                  key={name}
+                  name={name}
+                  options={{
+                    presentation: "transparentModal",
+                    animation: "fade",
+                    contentStyle: { backgroundColor: "transparent" },
+                  }}
+                />
+              ))}
+            </Stack>
+          </WritingSessionProvider>
+        </AuthProvider>
+      </TopInsetFloor>
     </GestureHandlerRootView>
   );
 }
