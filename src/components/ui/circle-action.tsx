@@ -9,6 +9,7 @@ export function CircleAction({
   caption,
   label,
   selected = false,
+  color = t.storyText,
   bright = false,
   onPress,
 }: {
@@ -16,6 +17,8 @@ export function CircleAction({
   caption: string;
   label: string;
   selected?: boolean;
+  // 아이콘 색. 공감한 하트만 색을 넣습니다.
+  color?: string;
   // 시안의 수정·삭제는 아래 글자가 밝은 색입니다.
   bright?: boolean;
   onPress?: () => void;
@@ -31,9 +34,11 @@ export function CircleAction({
       style={styles.action}
     >
       <View style={[styles.circle, selected && styles.selected]}>
-        <Icon name={icon} color={t.storyText} />
+        <Icon name={icon} color={color} />
       </View>
-      <Text style={[styles.caption, bright && styles.bright]}>{caption}</Text>
+      <Text style={[styles.caption, (bright || selected) && styles.bright]}>
+        {caption}
+      </Text>
     </Pressable>
   );
 }
@@ -51,7 +56,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  selected: { borderColor: "rgba(240,232,217,0.5)" },
+  // State=Selected(2026-12-02 전달): 바탕 14%, 테두리 50%, 아래 글자는 밝은 색.
+  selected: {
+    borderColor: "rgba(240,232,217,0.5)",
+    backgroundColor: "rgba(240,232,217,0.14)",
+  },
   caption: { ...type.micro, color: t.muted },
   bright: { color: t.text },
 });

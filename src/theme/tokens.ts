@@ -11,6 +11,7 @@ export const tokens = {
   text: "#F6F2E8",
   accent: "#E0B96A",
   danger: "#FF5A4F",
+  reaction: "#FF415A", // 공감한 하트(Reaction Button, State=Selected)
   storyText: "#F0E8D9", // 피드·시트 본문, 날짜, 서명
   inkShade: "#0D0A08", // 먹빛 그라데이션 오버레이
   serif: "MaruBuri",

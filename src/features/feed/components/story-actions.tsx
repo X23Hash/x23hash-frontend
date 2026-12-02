@@ -1,4 +1,5 @@
 import { CircleAction as Action } from "@/components/ui/circle-action";
+import { tokens as t } from "@/theme/tokens";
 import { StyleSheet, View } from "react-native";
 import type { Story } from "../types";
 
@@ -30,6 +31,7 @@ export function StoryActions({
           }
           label={story.reacted ? "공감 취소" : "공감"}
           selected={story.reacted}
+          color={story.reacted ? t.reaction : undefined}
           onPress={onReact}
         />
       )}
