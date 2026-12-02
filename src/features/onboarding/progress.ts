@@ -55,6 +55,27 @@ export function clearProgress() {
   }
 }
 
+// 세 에피소드 균등 배정. 암호학적 난수를 쓰고, 없는 실행 환경에서만 Math.random으로 대신합니다.
+export const assignEpisode = (): EpisodeId => {
+  const crypto = (globalThis as { crypto?: Crypto }).crypto;
+  const value = crypto?.getRandomValues
+    ? crypto.getRandomValues(new Uint32Array(1))[0]
+    : Math.floor(Math.random() * 2 ** 32);
+  return validEpisodes[value % validEpisodes.length] as EpisodeId;
+};
+
+// 공유 링크로 들어온 사람이 피드로 넘어갈 때 부릅니다. 시뮬레이션 없이 피드를 보도록
+// 둘러본 이력으로 남깁니다(사용자 결정 2026-12-02). 진행 중이던 장면이 있으면 그대로 두고 완료만 표시합니다.
+export function markBrowsed() {
+  const saved = loadProgress();
+  if (saved?.done) return;
+  saveProgress({
+    episode: saved?.episode ?? assignEpisode(),
+    scene: saved?.scene ?? "enter",
+    done: true,
+  });
+}
+
 // 복원된 장면에서 뒤로 갈 때 같은 에피소드의 직전 장면을 되살리기 위한 경로입니다.
 export function historyFor(scene: SceneId): SceneId[] {
   if (scene === "choice") return ["enter"];

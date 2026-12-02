@@ -66,6 +66,15 @@ test("progress persists, rejects corrupt data, rebuilds back path", async () => 
   saveProgress({ episode: "kakao", scene: "choice", done: true });
   clearProgress();
   assert.equal(loadProgress(), null, "clear removes saved progress");
+  // 공유 링크에서 피드로 넘어갈 때: 이력이 없으면 둘러본 것으로, 진행 중이면 장면을 둔 채 완료로 남깁니다.
+  const { markBrowsed } = await import("../src/features/onboarding/progress.ts");
+  markBrowsed();
+  const browsed = loadProgress();
+  assert.ok(browsed.done && episodeIds.includes(browsed.episode), "share visitor skips the simulation");
+  saveProgress({ episode: "insta", scene: "choice", done: false });
+  markBrowsed();
+  assert.deepEqual(loadProgress(), { episode: "insta", scene: "choice", done: true });
+  clearProgress();
   assert.deepEqual(historyFor("enter"), []);
   assert.deepEqual(historyFor("actionA"), ["enter", "choice"]);
   assert.deepEqual(historyFor("afterglow"), ["enter", "choice"]);
