@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { initialScroll, updateScroll } from '../src/features/feed/scroll-controls.ts';
+import { headToDrop, initialScroll, keepBehind, trimAt, updateScroll } from '../src/features/feed/scroll-controls.ts';
 import { createMockFeed } from '../src/features/feed/api/mock-feed.ts';
 
 test('controls hide beyond 80px and restore at 8px upward or top', () => {
@@ -50,4 +50,12 @@ test('empty, long text and cancellation remain distinct', async () => {
   controller.abort();
   await assert.rejects(loading, /aborted/);
   await assert.rejects(createMockFeed('normal')(0, controller.signal), /aborted/);
+});
+
+test('long scrolling drops passed stories but keeps a stretch behind', () => {
+  assert.equal(headToDrop(0), 0);
+  assert.equal(headToDrop(trimAt - 1), 0);
+  assert.equal(headToDrop(trimAt), trimAt - keepBehind);
+  // 덜어 낸 뒤의 위치는 keepBehind번째라 바로 다시 덜어 내지 않습니다.
+  assert.equal(headToDrop(trimAt - headToDrop(trimAt)), 0);
 });
