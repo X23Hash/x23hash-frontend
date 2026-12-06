@@ -19,8 +19,11 @@ export function FlowPage({
   onClose,
   right,
   footer,
+  backdrop,
   children,
 }: PropsWithChildren<{
+  // 화면 전체에 깔리는 배경(예: 글쓰기의 내 사진 배경)
+  backdrop?: ReactNode;
   onBack?: () => void;
   onClose?: () => void;
   right?: ReactNode;
@@ -34,6 +37,7 @@ export function FlowPage({
       style={styles.outer}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {backdrop}
       <View
         style={[
           styles.page,

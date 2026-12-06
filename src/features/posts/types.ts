@@ -3,20 +3,22 @@
 export type PostView = {
   id: string; // 불투명 문자열. 숫자로 변환하면 값이 깨집니다.
   body: string;
-  summary: string;
   publishedAt: string;
   visibility: "PUBLIC" | "SUSPENDED";
   isMine: boolean;
   shareUrl: string;
   reactionCount: number;
   reacted: boolean;
-  // v0.2 필드. 서버 반영 전에는 내려오지 않습니다(2026-11-24 API 문서 기준).
+  // 수정한 적이 없으면 null입니다.
   updatedAt?: string | null;
-  background?:
-    | { type: "preset"; presetId: string }
-    | { type: "photo"; imageUrl: string }
-    | null;
+  // 배경 없이 등록된 글(2026-12-06 이전 글 포함)은 null이고, 화면은 글 ID로 프리셋을 정합니다.
+  background?: PostBackground | null;
 };
+
+// 서버가 저장하는 배경. 프리셋 ID는 "01"–"06" 문자열이고, 사진 주소는 업로드 API가 준 값입니다.
+export type PostBackground =
+  | { type: "preset"; presetId: string }
+  | { type: "photo"; imageUrl: string };
 
 export type CursorPage<T> = {
   items: T[];

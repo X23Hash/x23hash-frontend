@@ -140,7 +140,12 @@ export default function StoryRoute() {
           onClose={() => setPhase("view")}
           save={async (body) => {
             operation.current ??= randomId();
-            const updated = await updatePost(post.id, body, operation.current);
+            const updated = await updatePost(
+              post.id,
+              body,
+              operation.current,
+              post.background,
+            );
             invalidateFeed();
             setPost(updated);
             setPhase("edited");
@@ -173,7 +178,12 @@ export default function StoryRoute() {
             error={error}
             onRetry={load}
             onBack={leave}
-            onEdit={owned ? () => open("edit") : undefined}
+            // 공개 중단된 글은 서버가 수정을 거부하므로(403 STORY4034) 수정 버튼을 보이지 않습니다.
+            onEdit={
+              owned && post?.visibility !== "SUSPENDED"
+                ? () => open("edit")
+                : undefined
+            }
             onDelete={owned ? () => open("confirmDelete") : undefined}
             onShare={() => setSheet("share")}
             onExplore={() =>

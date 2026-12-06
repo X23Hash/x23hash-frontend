@@ -3,7 +3,12 @@
 // node 테스트가 직접 로드하는 모듈이라 Metro 전용 @ 별칭 대신 상대 경로를 씁니다.
 import { api, ApiError } from "../../lib/api.ts";
 import { clearHidden, loadHidden } from "./hidden-store.ts";
-import type { CursorPage, PostView, ReportReason } from "./types.ts";
+import type {
+  CursorPage,
+  PostBackground,
+  PostView,
+  ReportReason,
+} from "./types.ts";
 
 const page = (cursor: string | null, limit = 20) =>
   cursor ? `?cursor=${encodeURIComponent(cursor)}&limit=${limit}` : `?limit=${limit}`;
@@ -22,13 +27,18 @@ export const listMyPosts = (cursor: string | null) =>
 export const getMyPost = (postId: string) =>
   api<PostView>(`/api/v1/me/posts/${postId}`, { auth: true });
 
-// v0.2 글 수정·삭제(Dev v0.2 D의 updatePost·deletePost). 서버에 아직 경로가 없어(2026-11-24 API 문서)
-// 조회와 같은 주소에 PATCH·DELETE를 보내는 가정이며, 서버가 확정하면 경로·형식을 맞춥니다.
-// operationId는 한 번의 시도에 하나를 만들어 재시도에도 같은 값을 씁니다.
-export const updatePost = (postId: string, body: string, operationId: string) =>
+// v0.2 글 수정·삭제(서버 반영 2026-12-06). operationId는 한 번의 시도에 하나를 만들어 재시도에도 같은 값을 씁니다.
+// 수정은 본문과 배경을 통째로 바꿉니다. 배경을 보내지 않으면 서버가 배경을 지우므로 기존 배경을 함께 보냅니다.
+// 공개 중단된 글은 403 STORY4034로 거부됩니다.
+export const updatePost = (
+  postId: string,
+  body: string,
+  operationId: string,
+  background?: PostBackground | null,
+) =>
   api<PostView>(`/api/v1/posts/${postId}`, {
     method: "PATCH",
-    body: { body, operationId },
+    body: { body, operationId, ...(background ? { background } : {}) },
     auth: true,
   });
 
@@ -39,11 +49,25 @@ export const deletePost = (postId: string, operationId: string) =>
     auth: true,
   });
 
-export const createPost = (body: string, submissionId: string) =>
+export const createPost = (
+  body: string,
+  submissionId: string,
+  background?: PostBackground | null,
+) =>
   api<PostView>("/api/v1/posts", {
     method: "POST",
-    body: { body, submissionId },
+    body: { body, submissionId, ...(background ? { background } : {}) },
     auth: true,
+  });
+
+// 배경 사진 업로드(multipart의 file 하나, JPG·PNG·WebP, 8MB 이하). 받은 주소를 등록·수정의 background.imageUrl로 보냅니다.
+// 큰 파일을 느린 연결로 올릴 수 있어 제한 시간을 60초로 둡니다.
+export const uploadBackgroundImage = (form: FormData) =>
+  api<{ imageUrl: string }>("/api/v1/posts/background-images", {
+    method: "POST",
+    form,
+    auth: true,
+    timeout: 60000,
   });
 
 export const getSubmission = (submissionId: string) =>
@@ -58,6 +82,7 @@ export async function submitStory(
   body: string,
   submissionId: string,
   checkFirst: boolean,
+  background?: PostBackground | null,
 ): Promise<string> {
   if (checkFirst) {
     try {
@@ -67,7 +92,7 @@ export async function submitStory(
       if (!(error instanceof ApiError && error.code === "STORY4042")) throw error;
     }
   }
-  const post = await createPost(body, submissionId);
+  const post = await createPost(body, submissionId, background);
   return post.id;
 }
 

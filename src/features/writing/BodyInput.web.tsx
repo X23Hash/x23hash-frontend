@@ -62,7 +62,9 @@ export function BodyInput({ error = false }: { error?: boolean }) {
         borderRadius: 20,
         outline: "none",
         color: t.text,
-        background: t.surface,
+        // 시안(02.04): 내 사진 배경 위에서는 입력 칸이 비쳐 보입니다.
+        background:
+          draft.background.type === "photo" ? "rgba(32,30,26,0.55)" : t.surface,
         fontFamily: t.serif,
         fontSize: 15,
         lineHeight: "25.5px",
