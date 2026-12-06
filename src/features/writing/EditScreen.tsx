@@ -24,6 +24,8 @@ export function EditScreen({
   const { draft } = useWritingSession();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // 키보드가 올라오면 입력 칸을 화면 위로 올립니다(EditorScreen과 같은 처리).
+  const [inputY, setInputY] = useState(0);
   // 변경이 없으면 저장하지 않습니다(자료: 변경 없으면 호출 안 함).
   const changed = draft.body !== original;
   const submit = () => {
@@ -63,6 +65,7 @@ export function EditScreen({
   return (
     <FlowPage
       onBack={onBack}
+      keyboardScrollY={24 + inputY - 12}
       footer={
         <View style={styles.footer}>
           <Button
@@ -79,7 +82,9 @@ export function EditScreen({
         <Text accessibilityRole="header" style={styles.title}>
           남긴 마음을{"\n"}수정해 주세요.
         </Text>
-        <BodyInput />
+        <View onLayout={(event) => setInputY(event.nativeEvent.layout.y)}>
+          <BodyInput />
+        </View>
         <Text style={styles.count}>
           {characters(draft.body).length.toLocaleString()} / 1,000자
         </Text>

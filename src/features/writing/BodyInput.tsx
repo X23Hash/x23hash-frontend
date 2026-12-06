@@ -26,7 +26,9 @@ export function BodyInput({ error = false }: { error?: boolean }) {
         borderWidth: 1,
         borderColor: error ? t.danger : t.line,
         borderRadius: 20,
-        backgroundColor: t.surface,
+        // 시안(02.04): 내 사진 배경 위에서는 입력 칸이 비쳐 보입니다.
+        backgroundColor:
+          draft.background.type === "photo" ? "rgba(32,30,26,0.55)" : t.surface,
         color: t.text,
         ...type.body,
       }}

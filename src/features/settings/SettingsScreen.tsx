@@ -2,6 +2,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { FlowPage } from "@/components/ui/flow-page";
 import { Icon } from "@/components/ui/icons";
+import { useSideInsets } from "@/components/ui/side-insets";
 import { tokens as t, type } from "@/theme/tokens";
 import Constants from "expo-constants";
 import { Children, useState, type ReactNode } from "react";
@@ -13,8 +14,11 @@ function Row({
   value,
   danger = false,
   right,
+  valueInset = 0,
   onPress,
 }: {
+  // 값을 오른쪽 끝에서 이만큼 안쪽에 둡니다(옆 상태 표시와 겹치는 맨 위 줄).
+  valueInset?: number;
   label: string;
   value?: string;
   danger?: boolean;
@@ -34,7 +38,9 @@ function Row({
       </Text>
       {right ??
         (value ? (
-          <Text style={styles.value}>{value}</Text>
+          <Text style={[styles.value, { marginRight: valueInset }]}>
+            {value}
+          </Text>
         ) : (
           onPress && <Icon name="caret" size={16} color={t.muted} />
         ))}
@@ -75,6 +81,10 @@ export function SettingsScreen({
   onDeleteAccount: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  // 접는 기기의 바깥 화면은 상태 표시(카메라·시계)가 오른쪽 위에 있어 맨 위 줄의 값("로그인됨")을 가립니다.
+  // 그 줄의 값만 안전 영역 안쪽으로 옮깁니다. 44는 화면 끝에서 값까지의 기본 거리(여백 24 + 줄 안쪽 20)입니다.
+  const side = useSideInsets();
+  const topValueInset = Math.max(0, side.safeRight - 44);
   return (
     <>
       <FlowPage onBack={onBack}>
@@ -83,6 +93,7 @@ export function SettingsScreen({
             <Row
               label={account ?? "로그인 계정"}
               value={account ? "로그인됨" : "불러오는 중"}
+              valueInset={topValueInset}
             />
           </Section>
           <Section title="알림">

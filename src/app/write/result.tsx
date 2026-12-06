@@ -19,7 +19,9 @@ export default function ResultRoute() {
   };
   return (
     <ResultScreen
-      submit={(checkFirst) => submitStory(target.body, target.id, checkFirst)}
+      submit={(checkFirst) =>
+        submitStory(target.body, target.id, checkFirst, target.background)
+      }
       onDone={finish}
       onExplore={() => router.dismissTo("/")}
       onMyStory={(postId) => {

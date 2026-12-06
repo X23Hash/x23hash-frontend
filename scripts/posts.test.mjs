@@ -114,6 +114,32 @@ test("등록 재시도는 기존 결과를 먼저 확인하고 미등록일 때�
   assert.equal(calls.length, before + 1);
 });
 
+test("등록·수정은 배경이 있을 때만 함께 보내고, 업로드는 multipart로 보낸다", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), ...options });
+    return envelope({ id: "p1", imageUrl: "https://img/x.jpg" });
+  };
+  const preset = { type: "preset", presetId: "03" };
+  await posts.createPost("본문", "sub-2", preset);
+  assert.deepEqual(JSON.parse(calls[0].body), { body: "본문", submissionId: "sub-2", background: preset });
+  // 수정은 기존 배경을 함께 보내야 서버가 배경을 지우지 않습니다. 배경이 없던 글은 보내지 않습니다.
+  await posts.updatePost("p1", "고침", "op-1", preset);
+  assert.equal(calls[1].method, "PATCH");
+  assert.deepEqual(JSON.parse(calls[1].body), { body: "고침", operationId: "op-1", background: preset });
+  await posts.updatePost("p1", "고침", "op-2", null);
+  assert.deepEqual(JSON.parse(calls[2].body), { body: "고침", operationId: "op-2" });
+  await posts.deletePost("p1", "op-3");
+  assert.equal(calls[3].method, "DELETE");
+  assert.deepEqual(JSON.parse(calls[3].body), { operationId: "op-3" });
+  const form = new FormData();
+  form.append("file", new Blob(["x"], { type: "image/png" }), "a.png");
+  const uploaded = await posts.uploadBackgroundImage(form);
+  assert.equal(uploaded.imageUrl, "https://img/x.jpg");
+  assert.equal(calls[4].body, form);
+  assert.equal(calls[4].headers["Content-Type"], undefined, "multipart 경계값은 실행 환경이 붙인다");
+});
+
 test("공통 클라이언트는 401에서 재발급 후 1회 재시도하고 429의 retryAfter를 전달한다", async () => {
   let refreshed = 0;
   lib.registerAuthHooks({

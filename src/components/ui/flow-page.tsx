@@ -1,5 +1,5 @@
 import { tokens as t, type } from "@/theme/tokens";
-import type { PropsWithChildren, ReactNode } from "react";
+import { useEffect, useRef, type PropsWithChildren, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +12,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Logo } from "./icons";
 import { useSideInsets } from "./side-insets";
+import { useKeyboardVisible } from "./use-keyboard-visible";
 
 // TMX / Night / Header: 가운데 로고, 왼쪽은 뒤로(Back) 또는 닫기(Close), 오른쪽은 화면별 아이콘.
 export function FlowPage({
@@ -19,8 +20,14 @@ export function FlowPage({
   onClose,
   right,
   footer,
+  backdrop,
+  keyboardScrollY,
   children,
 }: PropsWithChildren<{
+  // 키보드가 올라오면 내용을 이 위치로 올립니다(입력 칸이 키보드·하단 버튼에 가리지 않게).
+  keyboardScrollY?: number;
+  // 화면 전체에 깔리는 배경(예: 글쓰기의 내 사진 배경)
+  backdrop?: ReactNode;
   onBack?: () => void;
   onClose?: () => void;
   right?: ReactNode;
@@ -29,11 +36,18 @@ export function FlowPage({
   const insets = useSafeAreaInsets();
   const side = useSideInsets();
   const leave = onBack ?? onClose;
+  const scroll = useRef<ScrollView>(null);
+  const keyboard = useKeyboardVisible();
+  useEffect(() => {
+    if (keyboard && keyboardScrollY !== undefined)
+      scroll.current?.scrollTo({ y: keyboardScrollY, animated: true });
+  }, [keyboard, keyboardScrollY]);
   return (
     <KeyboardAvoidingView
       style={styles.outer}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {backdrop}
       <View
         style={[
           styles.page,
@@ -60,6 +74,7 @@ export function FlowPage({
           )}
         </View>
         <ScrollView
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.body}
         >

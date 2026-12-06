@@ -50,12 +50,20 @@ const timeoutMs = 15000;
 
 export async function api<T>(
   path: string,
-  options: { method?: string; body?: unknown; auth?: boolean } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    // 파일 업로드(multipart). Content-Type은 실행 환경이 경계값과 함께 붙입니다.
+    form?: FormData;
+    auth?: boolean;
+    timeout?: number;
+  } = {},
 ): Promise<T> {
-  const { method = "GET", body, auth = false } = options;
+  const { method = "GET", body, form, auth = false, timeout = timeoutMs } =
+    options;
   const run = async (token: string | null): Promise<Response> => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       return await fetch(`${baseUrl}${path}`, {
         method,
@@ -63,7 +71,7 @@ export async function api<T>(
           ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
         signal: controller.signal,
       });
     } catch {
