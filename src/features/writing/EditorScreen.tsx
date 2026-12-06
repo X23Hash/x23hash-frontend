@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { FlowPage } from "@/components/ui/flow-page";
 import { Icon } from "@/components/ui/icons";
 import { StatusPage } from "@/components/ui/status-page";
+import { useKeyboardVisible } from "@/components/ui/use-keyboard-visible";
 import { tokens as t, type } from "@/theme/tokens";
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
@@ -57,6 +58,10 @@ export function EditorScreen({
   onKeepEditing: () => void;
 }) {
   const { draft, clear, update } = useWritingSession();
+  // 키보드가 올라오면 입력 칸을 화면 위로 올리고 하단 안내 문구를 숨겨, 낮은 화면(접는 기기의 바깥 화면 등)에서도
+  // 쓰는 글이 하단 버튼에 가리지 않게 합니다. 24는 본문 여백, 12는 입력 칸 위에 남기는 틈입니다.
+  const keyboard = useKeyboardVisible();
+  const [inputY, setInputY] = useState(0);
   const photo =
     draft.background.type === "photo" ? draft.background.imageUrl : null;
   const [picking, setPicking] = useState(false);
@@ -109,11 +114,14 @@ export function EditorScreen({
     <FlowPage
       onClose={onExit}
       backdrop={backdrop}
+      keyboardScrollY={24 + inputY - 12}
       footer={
         <View style={styles.footer}>
-          <Text style={styles.guide}>
-            익명으로 공개돼요. 실명·연락처는 적지 말아주세요.
-          </Text>
+          {!keyboard && (
+            <Text style={styles.guide}>
+              익명으로 공개돼요. 실명·연락처는 적지 말아주세요.
+            </Text>
+          )}
           <Button
             label="이대로 남기기"
             disabled={error}
@@ -129,7 +137,9 @@ export function EditorScreen({
         <Text accessibilityRole="header" style={styles.title}>
           그 사람에게{"\n"}하지 못한 말이 있나요?
         </Text>
-        <BodyInput error={error} />
+        <View onLayout={(event) => setInputY(event.nativeEvent.layout.y)}>
+          <BodyInput error={error} />
+        </View>
         <Text style={styles.count}>
           {characters(draft.body).length.toLocaleString()} / 1,000자
         </Text>
