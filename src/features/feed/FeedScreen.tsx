@@ -50,6 +50,8 @@ export function FeedScreen({
   // 보고 있는 글의 순서. 화면 크기가 바뀌면(접는 기기를 접거나 펼 때) 카드 높이가 달라지므로
   // 스크롤 위치가 아니라 이 순서로 같은 글에 다시 맞춥니다. 크기가 바뀌는 도중의 어긋난 위치는 무시합니다.
   const page = useRef(0);
+  // 끌기 시작한 위치. 손을 뗄 때 민 방향과 거리를 재는 기준입니다.
+  const dragStart = useRef(0);
   useEffect(() => {
     const frame = requestAnimationFrame(() =>
       listRef.current?.scrollToOffset({
@@ -118,12 +120,10 @@ export function FeedScreen({
           contentContainerStyle={
             feed.items.length === 0 ? { flexGrow: 1 } : undefined
           }
-          // 살짝만 밀어도 다음 글로 넘어갑니다: 손을 뗄 때의 방향만 보고 한 칸 넘깁니다(멈춘 채 놓으면 가까운 쪽).
-          // pagingEnabled는 반 넘게 밀려야(Android는 예상 도착점이 반을 넘어야) 넘어가 무겁게 느껴졌습니다.
-          // 웹은 snapToInterval을 지원하지 않아 브라우저 스냅(pagingEnabled)을 그대로 씁니다.
-          pagingEnabled={Platform.OS === "web"}
-          snapToInterval={Platform.OS === "web" ? undefined : height}
-          disableIntervalMomentum
+          // 넘기는 움직임은 기기의 페이지 넘김(pagingEnabled)에 맡깁니다. 부드러운 감속 곡선을 쓰기 때문입니다.
+          // snapToInterval + 빠른 감속은 손을 떼는 순간 화면의 60%가 0.1초 만에 지나가 뚝 끊겨 보였습니다(측정 2026-12-06).
+          // 살짝만 민 경우는 기기가 제자리로 돌려보내므로 아래 onScrollEndDrag에서 다음 글로 보냅니다.
+          pagingEnabled
           decelerationRate="fast"
           getItemLayout={(_, index) => ({
             length: height,
@@ -153,6 +153,34 @@ export function FeedScreen({
           onEndReached={feed.loadMore}
           onEndReachedThreshold={3}
           scrollEventThrottle={16}
+          onScrollBeginDrag={(event) => {
+            dragStart.current = event.nativeEvent.contentOffset.y;
+          }}
+          onScrollEndDrag={(event) => {
+            // 살짝만 밀어도(8pt 이상) 민 방향으로 한 칸 넘깁니다. 넘기는 도중에 다시 밀면 가고 있던 글의 다음 글로 갑니다.
+            const { contentOffset, contentSize, targetContentOffset } =
+              event.nativeEvent;
+            const moved = contentOffset.y - dragStart.current;
+            if (Math.abs(moved) < 8) return;
+            const last = Math.max(0, Math.round(contentSize.height / height) - 1);
+            const to = Math.min(
+              last,
+              Math.max(
+                0,
+                Math.round(dragStart.current / height) + Math.sign(moved),
+              ),
+            );
+            // iOS는 기기가 가려는 위치를 알려 줍니다. 이미 같은 글로 가는 중이면 그대로 둡니다.
+            if (
+              targetContentOffset &&
+              Math.round(targetContentOffset.y / height) === to
+            )
+              return;
+            listRef.current?.scrollToOffset({
+              offset: to * height,
+              animated: true,
+            });
+          }}
           onScroll={(event) => {
             // 탭이 숨겨지는 순간 브라우저가 쏘는 0 스크롤 이벤트로 추적 위치가 깨지지 않게 합니다.
             if (!focused.current) return;
