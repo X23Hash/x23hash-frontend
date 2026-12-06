@@ -24,16 +24,15 @@ export function useFeed(loader: FeedLoader) {
       void loader(cursor, controller.signal)
         .then((page) => {
           if (controller.signal.aborted) return;
-          setItems((previous) =>
-            cursor === null
-              ? page.items
-              : [
-                  ...previous,
-                  ...page.items.filter(
-                    (item) => !previous.some((old) => old.id === item.id),
-                  ),
-                ],
-          );
+          setItems((previous) => {
+            if (cursor === null) return page.items;
+            // 목록이 길어져도 한 번에 훑도록 ID 집합으로 중복을 거릅니다.
+            const seen = new Set(previous.map((item) => item.id));
+            return [
+              ...previous,
+              ...page.items.filter((item) => !seen.has(item.id)),
+            ];
+          });
           setNext(page.next);
         })
         .catch(() => {
@@ -103,6 +102,9 @@ export function useFeed(loader: FeedLoader) {
       setItems((previous) =>
         previous.map((item) => (item.id === id ? { ...item, ...patch } : item)),
       ),
+    // 오래 넘겨 한참 지나간 글을 목록 앞에서 덜어 냅니다. 화면 위치 보정은 호출한 쪽이 합니다.
+    dropHead: (count: number) =>
+      setItems((previous) => previous.slice(count)),
     removeItem: (id: string) =>
       setItems((previous) => previous.filter((item) => item.id !== id)),
   };

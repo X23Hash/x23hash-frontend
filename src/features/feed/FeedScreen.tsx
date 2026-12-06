@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Icon, Logo } from "@/components/ui/icons";
 import { fullBleed, useSideInsets } from "@/components/ui/side-insets";
 import { tokens as t, type } from "@/theme/tokens";
+import { Image as ExpoImage } from "expo-image";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -19,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullStorySheet } from "./components/full-story-sheet";
 import { snapStart, StoryCard } from "./components/story-card";
 import type { Feed } from "./hooks/use-feed";
-import { initialScroll, updateScroll } from "./scroll-controls";
+import { headToDrop, initialScroll, updateScroll } from "./scroll-controls";
 import type { Story } from "./types";
 
 export function FeedScreen({
@@ -62,6 +63,22 @@ export function FeedScreen({
     return () => cancelAnimationFrame(frame);
   }, [height]);
   const listRef = useRef<FlatList<Story>>(null);
+  // 다음 글 5개의 사진 배경을 미리 받아 둡니다. 가까운 2개는 화면 밖에 미리 그려 두므로 그 너머까지 받는 셈입니다.
+  // 이미 받은 사진은 캐시에서 바로 끝납니다.
+  const prefetchAhead = (index: number) => {
+    const urls = feed.items
+      .slice(index + 1, index + 6)
+      .flatMap((item) =>
+        item.background.type === "photo" ? [item.background.imageUrl] : [],
+      );
+    if (urls.length > 0) void ExpoImage.prefetch(urls).catch(() => {});
+  };
+  // 새 글 묶음이 도착했을 때도 지금 위치 기준으로 미리 받습니다.
+  const count = feed.items.length;
+  useEffect(() => {
+    prefetchAhead(page.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
   const focused = useRef(true);
   // 웹은 탭이 숨겨질 때(display:none) 브라우저가 스크롤 위치를 버리므로, 복귀 시 추적해 둔 위치로 복원합니다.
   useFocusEffect(
@@ -125,6 +142,8 @@ export function FeedScreen({
           // 살짝만 민 경우는 기기가 제자리로 돌려보내므로 아래 onScrollEndDrag에서 다음 글로 보냅니다.
           pagingEnabled
           decelerationRate="fast"
+          // 앞쪽 글을 덜어 낼 때 보고 있는 글이 제자리에 있게 합니다.
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
           getItemLayout={(_, index) => ({
             length: height,
             offset: height * index,
@@ -186,7 +205,30 @@ export function FeedScreen({
             if (!focused.current) return;
             const y = event.nativeEvent.contentOffset.y;
             const nearest = Math.round(y / height);
-            if (Math.abs(y - nearest * height) < 1) page.current = nearest;
+            if (Math.abs(y - nearest * height) < 1 && nearest !== page.current) {
+              page.current = nearest;
+              prefetchAhead(nearest);
+              // 한참 지나간 글은 목록에서 덜어 냅니다. 덜어 낸 만큼 위치 기록도 함께 당기고,
+              // 화면 위치는 maintainVisibleContentPosition(앱)과 아래 보정(웹)이 유지합니다.
+              const drop = headToDrop(nearest);
+              if (drop > 0) {
+                const shift = drop * height;
+                page.current = nearest - drop;
+                scroll.current = {
+                  ...scroll.current,
+                  y: scroll.current.y - shift,
+                  anchor: scroll.current.anchor - shift,
+                };
+                feed.dropHead(drop);
+                requestAnimationFrame(() =>
+                  listRef.current?.scrollToOffset({
+                    offset: page.current * height,
+                    animated: false,
+                  }),
+                );
+                return;
+              }
+            }
             const next = updateScroll(
               scroll.current,
               event.nativeEvent.contentOffset.y,
