@@ -1,5 +1,5 @@
 import { Image as ExpoImage } from "expo-image";
-import { StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, View } from "react-native";
 import type { Background } from "../types";
 
 // 00-B 피드 배경 프리셋 6종(먹·새벽·노을·비·숲·와인). 값은 전달받은 원본 SVG(240×520) 그대로입니다.
@@ -25,7 +25,9 @@ const images = [
 ];
 
 // 원본의 그레인은 SVG 필터(feTurbulence)인데 react-native-svg가 네이티브에서 그리지 못합니다.
-// 전달받은 SVG의 필터를 크롬으로 렌더해 질감 층만 뽑은 이미지(375×812 기준)를 얹습니다.
+// 원본과 같은 세기(흰색 7%, 화면의 13%)의 무작위 점 타일(256pt, 점 하나 0.5pt)을 반복해 얹습니다.
+// 화면 크기에 맞춰 늘리면 점이 커져 무늬로 보여서(사용자 확인 2026-12-06) 늘리지 않고 반복합니다.
+// 웹은 @2x를 고르지 않고 이미지의 픽셀 크기대로 반복하므로 두 파일을 같은 512px로 두고 웹에서만 절반으로 줄입니다.
 const grain = require("@/assets/images/feed/grain.png");
 
 export function StoryBackground({ background }: { background: Background }) {
@@ -37,7 +39,7 @@ export function StoryBackground({ background }: { background: Background }) {
           <ExpoImage
             source={{ uri: background.imageUrl }}
             contentFit="cover"
-            blurRadius={12}
+            blurRadius={80}
             style={StyleSheet.absoluteFill}
             accessible={false}
           />
@@ -51,10 +53,10 @@ export function StoryBackground({ background }: { background: Background }) {
           accessible={false}
         />
       )}
-      <ExpoImage
+      <Image
         source={grain}
-        contentFit="cover"
-        style={styles.grain}
+        resizeMode="repeat"
+        style={[styles.grain, Platform.OS === "web" && styles.grainWeb]}
         accessible={false}
       />
     </View>
@@ -78,7 +80,8 @@ const mix = (mid: string) =>
   );
 
 const styles = StyleSheet.create({
-  shade: { backgroundColor: "rgba(13,10,8,0.6)" },
+  shade: { backgroundColor: "rgba(13,10,8,0.7)" },
   // 웹은 이미지 원본 크기가 기본 폭·높이로 잡히므로 명시적으로 채웁니다.
   grain: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
+  grainWeb: { width: "200%", height: "200%", transform: [{ scale: 0.5 }], transformOrigin: "top left" },
 });
