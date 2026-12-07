@@ -9,9 +9,15 @@ export async function pickBackgroundPhoto(): Promise<FormData | null> {
   const picker = await import("expo-image-picker").catch(() => null);
   if (typeof picker?.launchImageLibraryAsync !== "function")
     throw new Error("이 버전에서는 사진을 고를 수 없어요. 앱을 업데이트해 주세요.");
-  // quality를 1보다 낮게 주면 iOS의 HEIC 사진도 JPG로 바뀌어 나옵니다(PNG는 그대로).
+  // iOS에서 직접 찍은 사진은 HEIC인데 quality만 낮춰서는 그대로 나옵니다(실기기 확인 2026-12-07).
+  // Compatible로 받으면 시스템이 JPG로 바꿔 줍니다(PNG는 그대로).
   const result = await picker
-    .launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 })
+    .launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.8,
+      preferredAssetRepresentationMode:
+        picker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    })
     .catch(() => {
       throw new Error("사진을 불러오지 못했어요. 다시 시도해 주세요.");
     });
