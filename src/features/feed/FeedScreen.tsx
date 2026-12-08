@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullStorySheet } from "./components/full-story-sheet";
 import { snapStart, StoryCard } from "./components/story-card";
 import type { Feed } from "./hooks/use-feed";
-import { headToDrop, initialScroll, updateScroll } from "./scroll-controls";
+import { headToDrop } from "./scroll-controls";
 import type { Story } from "./types";
 
 export function FeedScreen({
@@ -43,11 +43,10 @@ export function FeedScreen({
   // 배경은 화면 끝까지 두고 글·버튼은 가운데 열 안에 둡니다.
   const inside = { paddingLeft: side.left, paddingRight: side.right };
   const [height, setHeight] = useState(812);
-  const [hidden, setHidden] = useState(false);
   // 03.02 전체보기 시트로 읽고 있는 글. 공감 상태가 바뀌어도 최신 값을 보이도록 ID만 보관합니다.
   const [readingId, setReadingId] = useState<string | null>(null);
   const reading = feed.items.find((item) => item.id === readingId) ?? null;
-  const scroll = useRef(initialScroll);
+  const scrollY = useRef(0);
   // 보고 있는 글의 순서. 화면 크기가 바뀌면(접는 기기를 접거나 펼 때) 카드 높이가 달라지므로
   // 스크롤 위치가 아니라 이 순서로 같은 글에 다시 맞춥니다. 크기가 바뀌는 도중의 어긋난 위치는 무시합니다.
   const page = useRef(0);
@@ -85,11 +84,11 @@ export function FeedScreen({
     useCallback(() => {
       focused.current = true;
       // 포커스 직후엔 화면이 아직 display:none이라 적용될 때까지 몇 프레임 재시도합니다.
-      const y = scroll.current.y;
+      const y = scrollY.current;
       let frame = 0;
       let tries = 20;
       const restore = () => {
-        scroll.current = { ...scroll.current, y, anchor: y, direction: 0 };
+        scrollY.current = y;
         listRef.current?.scrollToOffset({ offset: y, animated: false });
         const node = listRef.current?.getScrollableNode() as
           { scrollTop?: number } | number | null | undefined;
@@ -108,7 +107,7 @@ export function FeedScreen({
     }, []),
   );
   const toTop = (refreshAtTop: boolean) => {
-    if (scroll.current.y > 1)
+    if (scrollY.current > 1)
       listRef.current?.scrollToOffset({ offset: 0, animated: true });
     else if (refreshAtTop) feed.refresh();
   };
@@ -214,11 +213,7 @@ export function FeedScreen({
               if (drop > 0) {
                 const shift = drop * height;
                 page.current = nearest - drop;
-                scroll.current = {
-                  ...scroll.current,
-                  y: scroll.current.y - shift,
-                  anchor: scroll.current.anchor - shift,
-                };
+                scrollY.current -= shift;
                 feed.dropHead(drop);
                 requestAnimationFrame(() =>
                   listRef.current?.scrollToOffset({
@@ -229,12 +224,7 @@ export function FeedScreen({
                 return;
               }
             }
-            const next = updateScroll(
-              scroll.current,
-              event.nativeEvent.contentOffset.y,
-            );
-            if (next.hidden !== scroll.current.hidden) setHidden(next.hidden);
-            scroll.current = next;
+            scrollY.current = Math.max(0, event.nativeEvent.contentOffset.y);
           }}
           ListEmptyComponent={
             feed.loading ? (
@@ -325,11 +315,9 @@ export function FeedScreen({
           >
             <Logo />
           </Pressable>
-          {!hidden && (
-            <View style={[styles.bell, { right: side.safeRight - side.right }]}>
-              <BellButton dot={bellDot} onPress={onBell} />
-            </View>
-          )}
+          <View style={[styles.bell, { right: side.safeRight - side.right }]}>
+            <BellButton dot={bellDot} onPress={onBell} />
+          </View>
         </View>
         {Platform.OS === "ios" && feed.refreshing && (
           <ActivityIndicator

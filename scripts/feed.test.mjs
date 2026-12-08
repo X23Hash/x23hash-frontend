@@ -1,29 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headToDrop, initialScroll, keepBehind, trimAt, updateScroll } from '../src/features/feed/scroll-controls.ts';
+import { headToDrop, keepBehind, trimAt } from '../src/features/feed/scroll-controls.ts';
 import { createMockFeed } from '../src/features/feed/api/mock-feed.ts';
 
-test('controls hide beyond 80px and restore at 8px upward or top', () => {
-  let state = updateScroll(initialScroll, 80);
-  assert.equal(state.hidden, false);
-  state = updateScroll(state, 81);
-  assert.equal(state.hidden, true);
-  state = updateScroll(state, 74);
-  assert.equal(state.hidden, true);
-  state = updateScroll(state, 73);
-  assert.equal(state.hidden, false);
-  state = updateScroll(state, 154);
-  assert.equal(state.hidden, true);
-  assert.deepEqual(updateScroll(state, -10), initialScroll);
-});
-test('direction reversal resets distance and unchanged offsets retain state', () => {
-  let state = updateScroll(initialScroll, 60);
-  state = updateScroll(state, 55);
-  state = updateScroll(state, 130);
-  assert.equal(state.hidden, false);
-  assert.equal(updateScroll(state, 130), state);
-  assert.equal(updateScroll(state, 136).hidden, true);
-});
 test('mock pagination has 60 distinct stories and a terminal cursor', async () => {
   const fetch = createMockFeed('normal', 0);
   const signal = new AbortController().signal;
