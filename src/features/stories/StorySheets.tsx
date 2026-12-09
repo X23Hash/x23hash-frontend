@@ -88,7 +88,7 @@ export function StorySheets({
   const copy = async () => {
     const origin =
       (globalThis as { location?: { origin: string } }).location?.origin ??
-      "https://x23hash.pages.dev";
+      "https://x23hash.blog";
     const url = shareUrl ?? `${origin}/stories/${storyId}`;
     try {
       await (

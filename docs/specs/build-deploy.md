@@ -16,7 +16,7 @@
 | 대상 | 웹 | Android | iOS |
 | --- | --- | --- | --- |
 | develop | 정적 빌드와 Cloudflare Pages 미리보기(`develop.x23hash.pages.dev`) 배포 | 자동 실행 없음 | 자동 실행 없음 |
-| main | 정적 빌드와 Cloudflare Pages 프로덕션(`x23hash.pages.dev`) 배포 | 변경 판정 후 테스트 OTA 또는 Play 내부 테스트 | 변경 판정 후 테스트 OTA 또는 TestFlight |
+| main | 정적 빌드와 Cloudflare Pages 프로덕션(`x23hash.blog`, 기본 주소 `x23hash.pages.dev`) 배포 | 변경 판정 후 테스트 OTA 또는 Play 내부 테스트 | 변경 판정 후 테스트 OTA 또는 TestFlight |
 | 두 브랜치 대상 PR | 검사와 정적 빌드 결과 보관 | 실행 없음 | 실행 없음 |
 
 앱 테스트 자동화의 설정·판정·수동 프로덕션 절차는 [별도 명세](app-test-automation.md)를 따릅니다. 자동 스토어 공개·심사 제출은 포함하지 않습니다. development 앱은 개발 서버에 연결하는 클라이언트입니다. 서버 없이 실행할 내부 테스트 앱은 기존 preview 프로필을 별도 사용합니다.
@@ -60,6 +60,8 @@ Settings → Secrets and variables → Actions에서 설정합니다. 비밀값�
 ### Cloudflare Pages
 
 - Pages 프로젝트 `x23hash`는 Direct Upload 방식입니다. 빌드는 Actions가 하고 결과물 `dist`만 `npx wrangler@4 pages deploy dist --project-name x23hash --branch <브랜치>`로 올립니다. Direct Upload 프로젝트는 Git 연동으로 바꿀 수 없으므로 대시보드에서 저장소를 연결하지 않습니다.
+- 웹 공통 머리말(2026-12-09, 사용자 요청): 탭 제목 `X23#`(`src/app/_layout.tsx`의 `Head`), 검색 설명·공유 미리보기 제목·설명·`lang="ko"`(`src/app/+html.tsx`), 아이폰 홈 화면 아이콘 `public/apple-touch-icon.png`(앱 아이콘 180px). 공유 미리보기 이미지는 `https://x23hash.blog/og.png`(`public/og.png`, 스토어 그래픽 1024×500)입니다. 정적 웹이라 글마다 다른 미리보기는 없습니다. 정적 렌더링이 빈 `<title>`을 먼저 넣기 때문에 제목은 `+html.tsx`가 아니라 `Head`로 정합니다.
+- 프로덕션 도메인(2026-12-09): `x23hash.blog`(hosting.kr 구입)의 네임서버를 웹 담당 Cloudflare 계정으로 돌리고, Pages `x23hash` 프로젝트의 Custom domains에 `x23hash.blog`·`www.x23hash.blog`를 연결했습니다(두 이름 모두 `x23hash.pages.dev` CNAME, 프록시). 루트 도메인은 도메인과 Pages가 같은 Cloudflare 계정에 있어야 연결됩니다. 백엔드 API와 관리자 페이지는 백엔드 쪽 도메인을 그대로 씁니다. 기본 주소 `x23hash.pages.dev`도 계속 동작합니다.
 - 배포 브랜치가 프로젝트의 프로덕션 브랜치와 같으면 `x23hash.pages.dev`, 다르면 `<브랜치>.x23hash.pages.dev` 미리보기로 올라갑니다. 프로덕션 브랜치는 `main`입니다(프로젝트를 `wrangler pages project create x23hash --production-branch main`으로 만든 사용자 터미널 기록, 2026-11-18).
 - 동적 라우트는 `public/_redirects`의 재작성 규칙으로 정적 파일에 연결합니다(`/stories/:id` → `stories/[id].html`, `/legal/:kind` → `legal/[kind].html`). 동적 라우트를 추가하면 이 파일에도 한 줄을 추가합니다.
 - `build:web`이 `+not-found.html`을 `404.html`로 복사합니다. 최상위 `404.html`이 없으면 Pages가 없는 주소에도 첫 화면을 200으로 내려줍니다.
@@ -93,7 +95,7 @@ Submit 성공은 공개 완료가 아닙니다. Google Play 초기 설정·검�
 - 자동화 성공 기준 태그 app-test-android·app-test-ios가 이전 앱의 기록을 재사용하지 않는가? 대상 변경 시 기존 상태를 보존·확인한 뒤 해당 플랫폼 기준을 재설정하거나 앱별로 분리하고, 새 앱 최초 실행이 OTA가 아닌 빌드·제출로 진행되도록 합니다. 태그는 지금 삭제하지 않습니다.
 - production 환경·채널과 최종 앱의 runtime이 맞는가? 기존 테스트 앱의 OTA 성공을 새 앱 배포 검증으로 대신하지 않습니다.
 
-2026-11-18 확정: 표시 이름 `*23#`, 식별자 `com.x23hash.android`·`com.x23hash.ios`, 새 개인 Apple 계정의 앱 ID `6836202739`로 전환합니다. 상세와 남은 외부 설정은 [서비스 이름 변경](rebrand-x23hash.md)을 따릅니다. 위 점검은 에이전트 릴리스 절차이며, CI가 이 결정을 자동으로 검증하는 기능은 아직 없습니다.
+2026-11-18 확정: 표시 이름 `*23#`(2026-12-09 `X23#`으로 변경), 식별자 `com.x23hash.android`·`com.x23hash.ios`, 새 개인 Apple 계정의 앱 ID `6836202739`로 전환합니다. 상세와 남은 외부 설정은 [서비스 이름 변경](rebrand-x23hash.md)을 따릅니다. 위 점검은 에이전트 릴리스 절차이며, CI가 이 결정을 자동으로 검증하는 기능은 아직 없습니다.
 
 ## 제품 공개 출시 준비
 
