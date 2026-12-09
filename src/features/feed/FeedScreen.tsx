@@ -209,7 +209,9 @@ export function FeedScreen({
               prefetchAhead(nearest);
               // 한참 지나간 글은 목록에서 덜어 냅니다. 덜어 낸 만큼 위치 기록도 함께 당기고,
               // 화면 위치는 maintainVisibleContentPosition(앱)과 아래 보정(웹)이 유지합니다.
-              const drop = headToDrop(nearest);
+              // 웹은 덜어 내지 않습니다. 덜어 낸 뒤 위치를 맞춰도 브라우저의 스냅이 엉뚱한 카드로 다시 맞춰
+              // 앞쪽 글로 튀고 잠깐 빈 화면이 보였습니다(2026-12-09 재현). 웹은 화면에 몇 장만 그려서 덜어 낼 이득도 작습니다.
+              const drop = Platform.OS === "web" ? 0 : headToDrop(nearest);
               if (drop > 0) {
                 const shift = drop * height;
                 page.current = nearest - drop;
