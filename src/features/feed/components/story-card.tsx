@@ -71,7 +71,9 @@ export function StoryCard({
               // iOS 상태 표시줄 탭(맨 위로)이 피드 목록에 가도록, 스크롤하지 않는 이 영역은 대상에서 뺍니다.
               scrollsToTop={false}
               showsVerticalScrollIndicator={false}
-              style={styles.window}
+              // 웹은 스크롤을 끈 ScrollView에 touch-action: none을 붙여 본문 위에서 피드를 넘길 수 없습니다.
+              // 본문은 누를 일이 없으니 터치를 아래 피드로 흘려보냅니다(2026-12-10 사용자 보고).
+              style={[styles.window, Platform.OS === "web" && styles.passThrough]}
               onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
               onContentSizeChange={(_, contentHeight) => setFull(contentHeight)}
             >
@@ -136,6 +138,7 @@ const styles = StyleSheet.create({
   // ScrollView 기본값(flexGrow 1)이면 짧은 글도 영역을 가득 채워 하단 정렬이 깨집니다.
   window: { flexGrow: 0 },
   body: { ...type.body, color: t.storyText },
+  passThrough: { pointerEvents: "none" },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 40 },
   readAll: {
     alignSelf: "flex-start",

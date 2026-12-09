@@ -48,10 +48,13 @@ export default function RootLayout() {
   return (
     // 로그인·복원 완료 직후 게스트 숨김을 계정으로 병합합니다(서버 정책: 로그인 직후 1회).
     <GestureHandlerRootView style={{ flex: 1 }}>
-      {/* 웹 탭 제목. 정적 렌더링이 비어 있는 <title>을 먼저 넣어서 +html이 아닌 여기서 정합니다. */}
-      <Head>
-        <title>X23#</title>
-      </Head>
+      {/* 웹 탭 제목. 정적 렌더링이 비어 있는 <title>을 먼저 넣어서 +html이 아닌 여기서 정합니다.
+          iOS에서는 Head가 Handoff로 동작해 origin 설정이 없다는 경고 창을 띄우므로 웹에서만 씁니다(2026-12-10). */}
+      {Platform.OS === "web" && (
+        <Head>
+          <title>X23#</title>
+        </Head>
+      )}
       <TopInsetFloor>
         <AuthProvider onAuthenticated={() => void mergeGuestHidden()}>
           <WritingSessionProvider>
