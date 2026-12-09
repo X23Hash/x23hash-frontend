@@ -16,7 +16,7 @@
 | 대상 | 웹 | Android | iOS |
 | --- | --- | --- | --- |
 | develop | 정적 빌드와 Cloudflare Pages 미리보기(`develop.x23hash.pages.dev`) 배포 | 자동 실행 없음 | 자동 실행 없음 |
-| main | 정적 빌드와 Cloudflare Pages 프로덕션(`x23hash.pages.dev`) 배포 | 변경 판정 후 테스트 OTA 또는 Play 내부 테스트 | 변경 판정 후 테스트 OTA 또는 TestFlight |
+| main | 정적 빌드와 Cloudflare Pages 프로덕션(`x23hash.blog`, 기본 주소 `x23hash.pages.dev`) 배포 | 변경 판정 후 테스트 OTA 또는 Play 내부 테스트 | 변경 판정 후 테스트 OTA 또는 TestFlight |
 | 두 브랜치 대상 PR | 검사와 정적 빌드 결과 보관 | 실행 없음 | 실행 없음 |
 
 앱 테스트 자동화의 설정·판정·수동 프로덕션 절차는 [별도 명세](app-test-automation.md)를 따릅니다. 자동 스토어 공개·심사 제출은 포함하지 않습니다. development 앱은 개발 서버에 연결하는 클라이언트입니다. 서버 없이 실행할 내부 테스트 앱은 기존 preview 프로필을 별도 사용합니다.
@@ -60,6 +60,7 @@ Settings → Secrets and variables → Actions에서 설정합니다. 비밀값�
 ### Cloudflare Pages
 
 - Pages 프로젝트 `x23hash`는 Direct Upload 방식입니다. 빌드는 Actions가 하고 결과물 `dist`만 `npx wrangler@4 pages deploy dist --project-name x23hash --branch <브랜치>`로 올립니다. Direct Upload 프로젝트는 Git 연동으로 바꿀 수 없으므로 대시보드에서 저장소를 연결하지 않습니다.
+- 프로덕션 도메인(2026-12-09): `x23hash.blog`(hosting.kr 구입)의 네임서버를 웹 담당 Cloudflare 계정으로 돌리고, Pages `x23hash` 프로젝트의 Custom domains에 `x23hash.blog`·`www.x23hash.blog`를 연결했습니다(두 이름 모두 `x23hash.pages.dev` CNAME, 프록시). 루트 도메인은 도메인과 Pages가 같은 Cloudflare 계정에 있어야 연결됩니다. 백엔드 API와 관리자 페이지는 백엔드 쪽 도메인을 그대로 씁니다. 기본 주소 `x23hash.pages.dev`도 계속 동작합니다.
 - 배포 브랜치가 프로젝트의 프로덕션 브랜치와 같으면 `x23hash.pages.dev`, 다르면 `<브랜치>.x23hash.pages.dev` 미리보기로 올라갑니다. 프로덕션 브랜치는 `main`입니다(프로젝트를 `wrangler pages project create x23hash --production-branch main`으로 만든 사용자 터미널 기록, 2026-11-18).
 - 동적 라우트는 `public/_redirects`의 재작성 규칙으로 정적 파일에 연결합니다(`/stories/:id` → `stories/[id].html`, `/legal/:kind` → `legal/[kind].html`). 동적 라우트를 추가하면 이 파일에도 한 줄을 추가합니다.
 - `build:web`이 `+not-found.html`을 `404.html`로 복사합니다. 최상위 `404.html`이 없으면 Pages가 없는 주소에도 첫 화면을 200으로 내려줍니다.
