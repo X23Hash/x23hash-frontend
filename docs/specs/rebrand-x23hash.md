@@ -28,7 +28,7 @@
 | R-03 | 카카오 앱은 기존 앱을 유지하고 플랫폼 정보만 추가 등록합니다. 앱 키와 회원 번호가 유지됩니다. 서버가 회원을 `provider`+`provider_user_id`(카카오 회원번호)로 식별하므로(백엔드 `OAuthAccount`, 2026-11-18 확인) 기존 계정과 작성 글이 그대로 이어집니다. | 사용자 답변 | 확정 |
 | R-04 | 기존 주소(`to-my-x.expo.app`)로 공유된 링크는 넘겨주지 않습니다. | 사용자 답변 | 확정 |
 | R-05 | 아이콘·스플래시·파비콘은 임시 에셋으로 먼저 진행하고 디자인을 받으면 교체합니다. | 사용자 답변 | 확정 |
-| R-06 | 표시 이름은 `*23#`이며, 스토어에서 기호가 거부되면 `x23hash`를 씁니다. | 사용자 답변 | 확정 |
+| R-06 | 표시 이름은 `X23#`이며(2026-12-09 `*23#`에서 변경, 로고 표기와 맞춤), 스토어에서 기호가 거부되면 `x23hash`를 씁니다. | 사용자 답변·사용자 결정(2026-12-09) | 확정 |
 | R-07 | 저장 키 `tomyx.*.v1` 5종은 `x23hash.*`로 바꿉니다. 웹은 도메인이 바뀌면 저장소가 비고 앱은 새로 설치되므로 이전 처리는 하지 않습니다. | 사용자 작업 지시(2026-11-18, 범위에 포함해 안내 후 시작) | 확정 |
 
 ## 2. 정보 구조와 흐름 — IA
@@ -48,7 +48,7 @@
 
 | 구분 | 현재 | 변경 |
 | --- | --- | --- |
-| 앱 표시 이름 | `to-my-x` | `*23#`(`plugins/with-display-name.js`가 iOS `CFBundleDisplayName`과 Android `app_name`에 지정, `app.json`의 `name`은 `x23hash`) |
+| 앱 표시 이름 | `to-my-x` | `X23#`(2026-12-09 변경, `plugins/with-display-name.js`가 iOS `CFBundleDisplayName`과 Android `app_name`에 지정, `app.json`의 `name`은 `x23hash`) |
 | npm 패키지명 | `to-my-x` | `x23hash` |
 | Expo slug | `to-my-x` | 유지(변경 기능 없음, 사용자에게 보이지 않음) |
 | Expo 조직(`app.json`의 `owner`) | `to-my-x` | `x23hash`(2026-11-18 조직 이름 변경 완료, 코드 반영 필요) |
@@ -130,3 +130,4 @@
 | 2026-11-18 | main 반영([PR #14](https://github.com/X23Hash/x23hash-frontend/pull/14), merge commit `a7d0e22`, main을 develop에 되병합). Actions 44262897842 전체 성공. 웹 프로덕션이 `https://x23hash.pages.dev`에 처음 배포됐고 `/`·`/my`·`/stories/123`·`/legal/terms` 200, 없는 주소 404를 확인했습니다. `app-test` 작업은 식별자 변경으로 두 플랫폼 모두 새 빌드·제출 경로로 진행해 성공했습니다: Android [dfd97326](https://expo.dev/accounts/x23hash/projects/to-my-x/builds/dfd97326-d8f7-492a-881e-42bec6552445)(versionCode 4) → [Play 내부 테스트 제출](https://expo.dev/accounts/x23hash/projects/to-my-x/submissions/9bc5af4c-941c-49eb-9a2f-210d03831fb2), iOS [88c34033](https://expo.dev/accounts/x23hash/projects/to-my-x/builds/88c34033-d01f-464a-86d9-c5f2c58f65f7)(빌드 번호 4) → [TestFlight 제출](https://expo.dev/accounts/x23hash/projects/to-my-x/submissions/a09d7016-9f35-4307-8c2f-9d5dd2f1d587). 성공 기준 태그 `app-test-android`·`app-test-ios`가 새 앱의 SHA·fingerprint·buildId로 갱신됐습니다. 서버 조회 결과 CORS는 새 주소 두 개 모두 403, `shareUrl`은 옛 주소, 약관 두 문서(v0.1)에 `To-My-X`가 남아 있어 서버 요청 4건을 사용자에게 전달했습니다. 새 앱 설치·실행, 카카오 로그인, 웹의 실서버 데이터·로그인(AC-02~04)은 미확인입니다. | Actions 실행, `eas build:view`, `curl` 조회 | AC-02~04, 서버 요청 |
 | 2026-11-24 | 서버 반영 확인. CORS preflight가 `https://x23hash.pages.dev`·`https://develop.x23hash.pages.dev` 모두 200, `shareUrl`이 `https://x23hash.pages.dev/stories/{id}`로 내려오고, 이용약관이 v0.2로 올라가 옛 서비스명이 없습니다. 사용자도 수정 완료를 확인했습니다. 새 웹에서의 로그인·등록 왕복(AC-02)은 아직 직접 실행하지 않았습니다. | `curl` 조회, 사용자 확인 | AC-02, 서버 요청 |
 | 2026-12-01 | iOS 시뮬레이터에서 카카오 로그인이 `IOS bundleId validation failed`로 실패했습니다. 원인은 시뮬레이터에 남아 있던 옛 개발용 앱(`com.tomyx.ios`, 2026-10-30 빌드)이며, 카카오 키의 번들 ID는 2026-11-18에 `com.x23hash.ios`로 교체된 상태입니다. 로컬 `ios/`를 `expo prebuild --platform ios --clean`으로 다시 만들고 개발용 앱(main `fa33e2f`, Debug, iPhone Duo 시뮬레이터)을 빌드·설치했습니다. 새 앱에서 사용자가 카카오 로그인을 진행해 ID 토큰 발급(iss·nonce 일치)과 로그인 후 글쓰기 화면 진입을 확인했습니다. 옛 식별자 앱은 카카오 로그인이 되지 않으므로 화면 확인 용도로만 씁니다. | Metro 로그, 시뮬레이터 화면 | AC-04 |
+| 2026-12-09 | 서비스 표시 이름을 `*23#`에서 `X23#`으로 변경(사용자 결정, 로고·스토어 그래픽 표기와 맞춤). 앱 표시 이름(`app.json`의 표시 이름 플러그인), 웹 탭 제목·공유 미리보기, 현재 상태를 설명하는 문서를 바꿨습니다. 날짜가 붙은 과거 기록은 그대로 둡니다. 앱 표시 이름은 네이티브 설정이라 새 빌드가 필요합니다. 스토어 등록 이름은 이미 X23#입니다(사용자 확인). |

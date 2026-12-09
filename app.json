@@ -78,7 +78,7 @@
           "style": "light"
         }
       ],
-      ["./plugins/with-display-name", "*23#"]
+      ["./plugins/with-display-name", "X23#"]
     ],
     "experiments": {
       "typedRoutes": true,
