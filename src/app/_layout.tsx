@@ -6,6 +6,7 @@ import "@/lib/register-device-store";
 import { tokens } from "@/theme/tokens";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import Head from "expo-router/head";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type PropsWithChildren } from "react";
@@ -47,6 +48,10 @@ export default function RootLayout() {
   return (
     // 로그인·복원 완료 직후 게스트 숨김을 계정으로 병합합니다(서버 정책: 로그인 직후 1회).
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* 웹 탭 제목. 정적 렌더링이 비어 있는 <title>을 먼저 넣어서 +html이 아닌 여기서 정합니다. */}
+      <Head>
+        <title>X23#</title>
+      </Head>
       <TopInsetFloor>
         <AuthProvider onAuthenticated={() => void mergeGuestHidden()}>
           <WritingSessionProvider>
