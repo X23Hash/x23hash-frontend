@@ -41,6 +41,7 @@
 - 웹 export는 Actions 환경에서 수행합니다. 현재 앱별 환경변수는 없습니다. 추가 시 웹과 네이티브의 `EXPO_PUBLIC_*` 값이 같은 환경을 가리키도록 별도 설정합니다.
 - 웹 Actions 타임아웃은 20분입니다. 앱 스킬은 원격 Build·Submit 완료를 기다리며, 터미널 종료가 원격 작업도 취소한다고 가정하지 않습니다.
 - 기존 production의 원격 버전 autoIncrement를 유지합니다. iOS 앱 ID는 앱 등록 후 eas.json의 submit.production.ios.ascAppId에 확인된 값을 기록합니다.
+- iOS 스토어 빌드(production, 이를 잇는 testing)는 EAS 이미지 `macos-tahoe-26.6-xcode-27.2`(Xcode 27.2, iOS 27 SDK)를 씁니다(2026-12-09, App Store Connect의 iOS 27 SDK 경고에 따른 사용자 요청). 기본값 `auto`는 SDK 57에서 Xcode 26.6 이미지를 고릅니다. Xcode 27 이미지는 scene 생명주기가 필요하며 `app.json`의 `expo-build-properties`에서 `ios.enableSceneSupport`를 켜 두었습니다. `eas.json`은 fingerprint에 포함되므로 이 변경이 main에 들어가면 두 플랫폼 모두 새 빌드·제출이 됩니다. 로컬 Xcode 27.2로 시뮬레이터 개발 빌드는 동작했고, EAS 릴리스 빌드는 아직 확인 전입니다.
 - [문서 리뷰 스킬](../skills/documentation-review/SKILL.md)은 에이전트가 커밋·로컬 빌드 전에 수행합니다. CI에는 AI 문서 리뷰 실행 환경이 없으며 lint·타입 검사가 문서 의미까지 검증하지 않습니다.
 
 ## 활성화에 필요한 설정
