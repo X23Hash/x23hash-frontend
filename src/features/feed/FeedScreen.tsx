@@ -148,7 +148,11 @@ export function FeedScreen({
           // 넘기는 움직임은 기기의 페이지 넘김(pagingEnabled)에 맡깁니다. 부드러운 감속 곡선을 쓰기 때문입니다.
           // snapToInterval + 빠른 감속은 손을 떼는 순간 화면의 60%가 0.1초 만에 지나가 뚝 끊겨 보였습니다(측정 2026-12-06).
           // iOS에서 살짝만 민 경우는 기기가 제자리로 돌려보내므로 아래 onScrollEndDrag에서 다음 글로 보냅니다.
-          pagingEnabled
+          // Android의 pagingEnabled는 손 뗀 속도를 버리고 0.25초 고정 애니메이션으로 넘겨 떼는 순간 끊겼습니다(2026-12-11 사용자 보고).
+          // Android는 화면 높이 간격 스냅을 써서 기기 관성(OverScroller)으로 손 뗀 속도를 이어받습니다.
+          // decelerationRate="fast"가 Android에서 마찰을 키워(0.9) 보통 세기로 튕기면 한 장 근처에서 멈춥니다.
+          pagingEnabled={Platform.OS !== "android"}
+          snapToInterval={Platform.OS === "android" ? height : undefined}
           decelerationRate="fast"
           // 앞쪽 글을 덜어 낼 때 보고 있는 글이 제자리에 있게 합니다.
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
