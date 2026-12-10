@@ -1,4 +1,5 @@
 import { AuthProvider } from "@/features/auth/auth-session";
+import { BgmProvider } from "@/features/bgm/use-bgm";
 import { mergeGuestHidden } from "@/features/posts/api";
 import { WritingSessionProvider } from "@/features/writing/writing-session";
 import "@/global.css";
@@ -58,27 +59,29 @@ export default function RootLayout() {
       <TopInsetFloor>
         <AuthProvider onAuthenticated={() => void mergeGuestHidden()}>
           <WritingSessionProvider>
-            <StatusBar style="light" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                animation: "slide_from_right",
-                contentStyle: { backgroundColor: tokens.background },
-              }}
-            >
-              {/* 로그인·약관 동의는 원래 화면 위에 시트로 뜹니다(07.02·07.03·07.06). */}
-              {["login", "consent"].map((name) => (
-                <Stack.Screen
-                  key={name}
-                  name={name}
-                  options={{
-                    presentation: "transparentModal",
-                    animation: "fade",
-                    contentStyle: { backgroundColor: "transparent" },
-                  }}
-                />
-              ))}
-            </Stack>
+            <BgmProvider>
+              <StatusBar style="light" />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  animation: "slide_from_right",
+                  contentStyle: { backgroundColor: tokens.background },
+                }}
+              >
+                {/* 로그인·약관 동의는 원래 화면 위에 시트로 뜹니다(07.02·07.03·07.06). */}
+                {["login", "consent"].map((name) => (
+                  <Stack.Screen
+                    key={name}
+                    name={name}
+                    options={{
+                      presentation: "transparentModal",
+                      animation: "fade",
+                      contentStyle: { backgroundColor: "transparent" },
+                    }}
+                  />
+                ))}
+              </Stack>
+            </BgmProvider>
           </WritingSessionProvider>
         </AuthProvider>
       </TopInsetFloor>

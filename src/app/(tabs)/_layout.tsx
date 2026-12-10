@@ -15,7 +15,6 @@ export default function TabsLayout() {
   const pathname = usePathname();
   const feedActive = pathname !== "/my";
   const covered = useOverlayOpen();
-  // 배경음악은 탭 화면 위로 쌓이는 화면(글쓰기·상세 등)에서도 이어지도록 이 레이아웃에서 재생합니다.
   const { muted, toggle } = useBgm();
   return (
     <Tabs style={styles.root}>

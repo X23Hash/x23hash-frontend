@@ -117,6 +117,15 @@ export function FeedScreen({
         style={[styles.screen, fullBleed && styles.bleed]}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
       >
+        {/* 웹은 휴대폰에서 빠르게 넘기면 다음 카드를 미처 그리지 못해 빈 검은 화면이 잠깐 보였습니다(2026-12-10 사용자 보고).
+            카드는 불투명해서 덮이고, 빈자리에서만 이 표시가 보입니다. */}
+        {Platform.OS === "web" && (
+          <ActivityIndicator
+            aria-hidden
+            color={t.muted}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <FlatList
           ref={listRef}
           testID="feed-list"
@@ -138,7 +147,7 @@ export function FeedScreen({
           }
           // 넘기는 움직임은 기기의 페이지 넘김(pagingEnabled)에 맡깁니다. 부드러운 감속 곡선을 쓰기 때문입니다.
           // snapToInterval + 빠른 감속은 손을 떼는 순간 화면의 60%가 0.1초 만에 지나가 뚝 끊겨 보였습니다(측정 2026-12-06).
-          // 살짝만 민 경우는 기기가 제자리로 돌려보내므로 아래 onScrollEndDrag에서 다음 글로 보냅니다.
+          // iOS에서 살짝만 민 경우는 기기가 제자리로 돌려보내므로 아래 onScrollEndDrag에서 다음 글로 보냅니다.
           pagingEnabled
           decelerationRate="fast"
           // 앞쪽 글을 덜어 낼 때 보고 있는 글이 제자리에 있게 합니다.
@@ -150,7 +159,8 @@ export function FeedScreen({
           })}
           initialNumToRender={2}
           maxToRenderPerBatch={3}
-          windowSize={5}
+          // 웹은 글을 덜어 내지 않는 대신 앞뒤로 더 많이 그려 둬 빠르게 넘겨도 빈 화면이 덜 보이게 합니다.
+          windowSize={Platform.OS === "web" ? 9 : 5}
           showsVerticalScrollIndicator={false}
           // 맨 위에서 아래로 당기면 새로 고칩니다. (웹은 브라우저 동작을 따릅니다.)
           // iOS는 기본 표시가 화면 맨 위(카메라 영역 뒤)에 그려지고, 아래로 옮기면 훨씬 더 당겨야 해서
@@ -175,6 +185,9 @@ export function FeedScreen({
             dragStart.current = event.nativeEvent.contentOffset.y;
           }}
           onScrollEndDrag={(event) => {
+            // Android는 기기가 가려는 위치를 알려 주지 않아 매번 아래 고정 속도 이동으로 덮어써서,
+            // 손가락 속도와 상관없이 일정하게 넘어갔습니다(2026-12-10 사용자 보고). 기본 넘김에 맡깁니다.
+            if (Platform.OS !== "ios") return;
             // 살짝만 밀어도(8pt 이상) 민 방향으로 한 칸 넘깁니다. 넘기는 도중에 다시 밀면 가고 있던 글의 다음 글로 갑니다.
             const { contentOffset, contentSize, targetContentOffset } =
               event.nativeEvent;

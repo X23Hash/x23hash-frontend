@@ -1,4 +1,7 @@
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import {
+  BottomSheet,
+  type BottomSheetHandle,
+} from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { FlowPage } from "@/components/ui/flow-page";
 import { holdOverlay } from "@/components/ui/overlay-state";
@@ -6,7 +9,7 @@ import { StatusPage, statusTop } from "@/components/ui/status-page";
 import { ApiError } from "@/lib/api";
 import type { ReportReason } from "@/features/posts/types";
 import { tokens as t, type } from "@/theme/tokens";
-import { useEffect, useState, type PropsWithChildren } from "react";
+import { useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 // 06.01–06.08 공유·더보기 시트와 숨기기·신고·차단 화면. 실제 저장 동작은 라우트가 actions로 주입합니다.
@@ -63,6 +66,9 @@ export function StorySheets({
   onChange: (mode: SheetMode) => void;
   onClose: () => void;
 }) {
+  const sheet = useRef<BottomSheetHandle>(null);
+  // 시트의 닫기·확인은 내려가는 애니메이션 뒤에 닫습니다.
+  const dismiss = () => sheet.current?.dismiss();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -244,7 +250,7 @@ export function StorySheets({
       </PageOverlay>
     );
   return (
-    <BottomSheet visible onClose={onClose}>
+    <BottomSheet ref={sheet} visible onClose={onClose}>
       {/* 05.08·06.01 공유 / 마음 링크 */}
       {mode === "share" && (
         <>
@@ -257,7 +263,7 @@ export function StorySheets({
           {failure}
           <View style={styles.buttons}>
             <Button label="링크 복사" onPress={() => void copy()} />
-            <Button variant="secondary" label="닫기" onPress={onClose} />
+            <Button variant="secondary" label="닫기" onPress={dismiss} />
           </View>
         </>
       )}
@@ -268,7 +274,7 @@ export function StorySheets({
             링크를 복사했어요.
           </Text>
           <View style={styles.buttons}>
-            <Button label="확인" onPress={onClose} />
+            <Button label="확인" onPress={dismiss} />
           </View>
         </>
       )}
@@ -298,7 +304,7 @@ export function StorySheets({
                 guest ? onRequireLogin?.("block") : onChange("block")
               }
             />
-            <Button variant="secondary" label="닫기" onPress={onClose} />
+            <Button variant="secondary" label="닫기" onPress={dismiss} />
           </View>
         </>
       )}
