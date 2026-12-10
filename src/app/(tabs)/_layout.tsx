@@ -1,9 +1,9 @@
 import { Icon } from "@/components/ui/icons";
 import { useOverlayOpen } from "@/components/ui/overlay-state";
 import { useSession } from "@/features/auth/auth-session";
+import { useBgm } from "@/features/bgm/use-bgm";
 import { tabBarBottom, tokens as t, type } from "@/theme/tokens";
 import { router, usePathname } from "expo-router";
-import { useState } from "react";
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,8 +15,8 @@ export default function TabsLayout() {
   const pathname = usePathname();
   const feedActive = pathname !== "/my";
   const covered = useOverlayOpen();
-  // 기본 음소거. 재생할 음원은 아직 없어 상태만 바뀝니다(음원 추가 시 이 값을 재생에 연결).
-  const [muted, setMuted] = useState(true);
+  // 배경음악은 탭 화면 위로 쌓이는 화면(글쓰기·상세 등)에서도 이어지도록 이 레이아웃에서 재생합니다.
+  const { muted, toggle } = useBgm();
   return (
     <Tabs style={styles.root}>
       {/* 웹에서 기본 flex-basis:auto가 내용 높이만큼 늘어나므로 부모 높이에 고정합니다. */}
@@ -34,7 +34,7 @@ export default function TabsLayout() {
             accessibilityRole="switch"
             accessibilityLabel="소리"
             aria-checked={!muted}
-            onPress={() => setMuted((value) => !value)}
+            onPress={toggle}
             style={styles.sound}
           >
             <Icon name={muted ? "speaker-slash" : "speaker-high"} size={22} />
