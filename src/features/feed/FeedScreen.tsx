@@ -117,6 +117,15 @@ export function FeedScreen({
         style={[styles.screen, fullBleed && styles.bleed]}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
       >
+        {/* 웹은 휴대폰에서 빠르게 넘기면 다음 카드를 미처 그리지 못해 빈 검은 화면이 잠깐 보였습니다(2026-12-10 사용자 보고).
+            카드는 불투명해서 덮이고, 빈자리에서만 이 표시가 보입니다. */}
+        {Platform.OS === "web" && (
+          <ActivityIndicator
+            aria-hidden
+            color={t.muted}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <FlatList
           ref={listRef}
           testID="feed-list"
@@ -150,7 +159,8 @@ export function FeedScreen({
           })}
           initialNumToRender={2}
           maxToRenderPerBatch={3}
-          windowSize={5}
+          // 웹은 글을 덜어 내지 않는 대신 앞뒤로 더 많이 그려 둬 빠르게 넘겨도 빈 화면이 덜 보이게 합니다.
+          windowSize={Platform.OS === "web" ? 9 : 5}
           showsVerticalScrollIndicator={false}
           // 맨 위에서 아래로 당기면 새로 고칩니다. (웹은 브라우저 동작을 따릅니다.)
           // iOS는 기본 표시가 화면 맨 위(카메라 영역 뒤)에 그려지고, 아래로 옮기면 훨씬 더 당겨야 해서
