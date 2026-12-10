@@ -39,6 +39,7 @@
 - Android 넘김 비교(2026-12-11): 로컬 개발 빌드(`expo run:android`, Pixel_10_Pro_Fold 에뮬레이터)로 측정을 시도했지만, 에뮬레이터가 스와이프 중 약 10fps(프레임 중간값 105ms, janky 100%)로 그려지고 `adb input swipe`는 손 떼기 직전에 멈춰 손 뗀 속도가 실제와 달라 비교에 쓸 수 없었습니다. 소스로 확인한 원인은 그대로입니다: RN Android `pagingEnabled`는 손 뗀 속도로 방향만 정하고 기본 0.25초 AccelerateDecelerate 애니메이션으로 이동합니다(`ReactScrollView.smoothScrollAndSnap`·`startFlingAnimator`). `snapToInterval`은 OverScroller 관성을 쓰지만 `disableIntervalMomentum`이면 남은 거리×10의 속도를 더해 경계에서 급정지할 수 있습니다(`flingAndSnap`). 실제 기기(USB 디버깅) 측정 또는 OTA 체감 비교가 다음 단계입니다.
 - 사용자 선택으로 Android 피드를 `snapToInterval`(한 장 제한 없음)로 바꿔 OTA로 확인하기로 했습니다(2026-12-11, [스토리 피드](../specs/story-feed.md)). 테스트 앱에서 손 뗀 뒤의 끊김, 한 장씩 멈추는지, 세게 튕길 때 몇 장 넘어가는지를 사용자가 확인해야 합니다.
 - 위 변경은 PR #37(`dddd2a0`)로 main에 반영했고, run 48583154689에서 Android·iOS testing 채널 OTA와 웹 배포가 성공했습니다(2026-12-11).
+- 테스트 앱에서 써 본 사용자가 "순정이 낫다"고 해 Android `snapToInterval` 변경을 되돌렸습니다(2026-12-11). Android 넘김은 기본 `pagingEnabled`로 두고 추가 개선은 하지 않습니다.
 - `expo-image-picker`를 추가해 네이티브 구성이 바뀌었습니다. main에 반영하면 fingerprint가 달라져 두 플랫폼 모두 새 빌드·테스트 제출이 자동으로 돕니다.
 - 듀오의 접은 화면에서 글쓰기 입력 칸이 키보드·하단 버튼에 가려지던 것과 설정 맨 위 줄 값이 옆 상태 표시에 가려지던 것을 고쳤습니다([디자인 시스템](../specs/design-system.md)의 2026-12-06 기록).
 - 앱 아이콘과 스플래시를 사용자가 전달한 X23# 이미지로 바꿨습니다([디자인 시스템](../specs/design-system.md)의 2026-12-06 기록). iOS 시뮬레이터의 개발용 앱에서 새 아이콘을 확인했고, 스플래시는 생성된 설정(바탕 `#12110F`, 로고 폭 200)까지만 확인했습니다. Android 적응형 아이콘의 실제 모양은 미확인입니다.
