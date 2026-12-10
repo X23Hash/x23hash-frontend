@@ -34,3 +34,9 @@ body {
 .body-input.error::placeholder {
   color: #f6f2e8;
 }
+
+/* 피드 카드는 휠·트랙패드를 세게 굴려도 한 장씩 멈춥니다(인스타그램 웹 릴스와 같은 설정, 2026-12-11 확인).
+   react-native-web이 scrollSnapStop 스타일을 버려서, 카드의 snapStart(scrollSnapAlign) 클래스에 직접 붙입니다. */
+[class*="r-scrollSnapAlign-"] {
+  scroll-snap-stop: always;
+}
