@@ -78,7 +78,14 @@
           "style": "light"
         }
       ],
-      ["./plugins/with-display-name", "X23#"]
+      ["./plugins/with-display-name", "X23#"],
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
