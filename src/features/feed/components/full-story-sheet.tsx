@@ -2,11 +2,13 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Icon } from "@/components/ui/icons";
 import { useSideInsets } from "@/components/ui/side-insets";
 import { tokens as t, type } from "@/theme/tokens";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,11 +38,18 @@ export function FullStorySheet({
   const scrollY = useSharedValue(0);
   // 본문을 올렸다가 맨 위로 돌아와 계속 끄는 경우, 그 시점부터의 이동만 시트에 반영합니다.
   const base = useSharedValue(0);
+  // 닫히며 내려가는 동안에도 글이 보이도록 마지막 글을 붙잡아 둡니다.
+  const [last, setLast] = useState(story);
+  if (story && story !== last) setLast(story);
+  const shown = story ?? last;
+  const open = story !== null;
+  // 끌어서 닫으면 그 자리에서 그대로 내려가고, 시트가 다 내려간 뒤(최대 220ms) 제자리로 돌립니다.
   const settle = (velocityY: number) => {
     "worklet";
-    if (drag.value > 120 || (drag.value > 24 && velocityY > 900))
+    if (drag.value > 120 || (drag.value > 24 && velocityY > 900)) {
       scheduleOnRN(onClose);
-    drag.value = withTiming(0, { duration: 180 });
+      drag.value = withDelay(300, withTiming(0, { duration: 0 }));
+    } else drag.value = withTiming(0, { duration: 180 });
   };
   // 손잡이·날짜 줄은 본문 위치와 상관없이 끌어내릴 수 있습니다.
   const grip = Gesture.Pan()
@@ -68,11 +77,11 @@ export function FullStorySheet({
   }));
   return (
     <BottomSheet
-      visible={story !== null}
+      visible={open}
       onClose={onClose}
       style={styles.sheet}
     >
-      {story && (
+      {shown && (
         <Animated.View style={[styles.panel, lowered]}>
           <GestureDetector gesture={grip}>
             <View>
@@ -91,7 +100,7 @@ export function FullStorySheet({
                   { paddingRight: t.gutter + side.safeRight },
                 ]}
               >
-                <Text style={styles.date}>{story.postedAt}</Text>
+                <Text style={styles.date}>{shown.postedAt}</Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="닫기"
@@ -116,7 +125,7 @@ export function FullStorySheet({
                 scrollY.value = event.nativeEvent.contentOffset.y;
               }}
             >
-              <Text style={styles.body}>{story.body}</Text>
+              <Text style={styles.body}>{shown.body}</Text>
               <View style={styles.signature}>
                 <View style={styles.dash} />
                 <Text style={styles.signatureText}>익명의 X가 남긴 마음</Text>
@@ -125,7 +134,7 @@ export function FullStorySheet({
           </GestureDetector>
           <View style={[styles.actions, { paddingBottom: insets.bottom + 14 }]}>
             <StoryActions
-              story={story}
+              story={shown}
               row
               onReact={onReact}
               onShare={onShare}
