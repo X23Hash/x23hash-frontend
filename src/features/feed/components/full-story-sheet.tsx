@@ -3,9 +3,12 @@ import { Icon } from "@/components/ui/icons";
 import { useSideInsets } from "@/components/ui/side-insets";
 import { tokens as t, type } from "@/theme/tokens";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -36,6 +39,11 @@ export function FullStorySheet({
   const side = useSideInsets();
   const drag = useSharedValue(0);
   const scrollY = useSharedValue(0);
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  // 본문 위치는 UI 스레드에서 받아야 끌기 판단이 늦지 않습니다.
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
   // 본문을 올렸다가 맨 위로 돌아와 계속 끄는 경우, 그 시점부터의 이동만 시트에 반영합니다.
   const base = useSharedValue(0);
   // 닫히며 내려가는 동안에도 글이 보이도록 마지막 글을 붙잡아 둡니다.
@@ -62,13 +70,17 @@ export function FullStorySheet({
     .onBegin(() => {
       base.value = 0;
     })
+    // 제스처 콜백은 렌더 중이 아니라 끌 때 UI 스레드에서 실행됩니다.
+    // eslint-disable-next-line react-hooks/refs
     .onUpdate((event) => {
-      if (scrollY.value > 0) {
+      // 시트가 내려오는 중에는 본문 위치를 보지 않습니다. Android는 본문이 손가락을 시트 기준으로 읽어,
+      // 시트가 손가락을 따라잡을 때 본문이 조금씩 스크롤되고 시트가 위로 튀었습니다(2026-12-16 사용자 보고).
+      if (drag.value === 0 && scrollY.value > 0) {
         base.value = event.translationY;
-        drag.value = 0;
         return;
       }
       drag.value = Math.max(0, event.translationY - base.value);
+      if (drag.value > 0) scrollTo(scroller, 0, 0, false);
     })
     .onEnd((event) => settle(event.velocityY));
   const reading = Gesture.Simultaneous(pull, Gesture.Native());
@@ -113,7 +125,8 @@ export function FullStorySheet({
             </View>
           </GestureDetector>
           <GestureDetector gesture={reading}>
-            <ScrollView
+            <Animated.ScrollView
+              ref={scroller}
               style={styles.scroll}
               contentContainerStyle={styles.content}
               showsVerticalScrollIndicator={false}
@@ -121,16 +134,14 @@ export function FullStorySheet({
               bounces={false}
               overScrollMode="never"
               scrollEventThrottle={16}
-              onScroll={(event) => {
-                scrollY.value = event.nativeEvent.contentOffset.y;
-              }}
+              onScroll={onScroll}
             >
               <Text style={styles.body}>{shown.body}</Text>
               <View style={styles.signature}>
                 <View style={styles.dash} />
                 <Text style={styles.signatureText}>익명의 X가 남긴 마음</Text>
               </View>
-            </ScrollView>
+            </Animated.ScrollView>
           </GestureDetector>
           <View style={[styles.actions, { paddingBottom: insets.bottom + 14 }]}>
             <StoryActions
