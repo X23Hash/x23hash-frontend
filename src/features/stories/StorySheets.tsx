@@ -7,6 +7,7 @@ import { FlowPage } from "@/components/ui/flow-page";
 import { LegalLinks } from "@/components/ui/legal-links";
 import { holdOverlay } from "@/components/ui/overlay-state";
 import { StatusPage, statusTop } from "@/components/ui/status-page";
+import { track } from "@/lib/analytics";
 import { ApiError } from "@/lib/api";
 import type { ReportReason } from "@/features/posts/types";
 import { tokens as t, type } from "@/theme/tokens";
@@ -105,6 +106,7 @@ export function StorySheets({
           };
         }
       ).navigator?.clipboard?.writeText(url);
+      track("share_link_copy", { post_id: storyId });
       onChange("copied");
     } catch {
       setError(`링크를 복사하지 못했어요. 주소: ${url}`);

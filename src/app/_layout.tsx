@@ -3,10 +3,11 @@ import { BgmProvider } from "@/features/bgm/use-bgm";
 import { mergeGuestHidden } from "@/features/posts/api";
 import { WritingSessionProvider } from "@/features/writing/writing-session";
 import "@/global.css";
+import { trackPage } from "@/lib/analytics";
 import "@/lib/register-device-store";
 import { tokens } from "@/theme/tokens";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import Head from "expo-router/head";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -48,6 +49,8 @@ export default function RootLayout() {
     // 앱이 화면을 그리기 시작하면 서버가 HTML에 넣어 둔 글(functions/_middleware.ts)을 지웁니다.
     if (Platform.OS === "web") document.getElementById("prerender")?.remove();
   }, [loaded, error]);
+  const pathname = usePathname();
+  useEffect(() => trackPage(pathname), [pathname]);
   if (!loaded && !error) return null;
   return (
     // 로그인·복원 완료 직후 게스트 숨김을 계정으로 병합합니다(서버 정책: 로그인 직후 1회).

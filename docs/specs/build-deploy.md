@@ -38,7 +38,7 @@
 - 원본: `.github/workflows/build-deploy.yml`, `eas.json`, `package.json`, `eslint.config.js`
 - GitHub Actions Linux runner·Node.js 24에서 npm 잠금 파일로 설치하고 Expo 기본 ESLint 설정과 타입 검사를 수행합니다. 네이티브 컴파일·서명은 EAS Build에서 수행합니다.
 - EAS는 `npx --yes eas-cli@latest`로 실행합니다. 네이티브 프로필의 EAS 환경은 development·production으로 명시했습니다.
-- 웹 export는 Actions 환경에서 수행합니다. 현재 앱별 환경변수는 없습니다. 추가 시 웹과 네이티브의 `EXPO_PUBLIC_*` 값이 같은 환경을 가리키도록 별도 설정합니다.
+- 웹 export는 Actions 환경에서 수행합니다. 웹 전용 값은 `EXPO_PUBLIC_KAKAO_CLIENT_ID`와 `EXPO_PUBLIC_GA_ID`입니다. 추가 시 웹과 네이티브의 `EXPO_PUBLIC_*` 값이 같은 환경을 가리키도록 별도 설정합니다.
 - 웹 Actions 타임아웃은 20분입니다. 앱 스킬은 원격 Build·Submit 완료를 기다리며, 터미널 종료가 원격 작업도 취소한다고 가정하지 않습니다.
 - 기존 production의 원격 버전 autoIncrement를 유지합니다. iOS 앱 ID는 앱 등록 후 eas.json의 submit.production.ios.ascAppId에 확인된 값을 기록합니다.
 - iOS 스토어 빌드(production, 이를 잇는 testing)는 EAS 이미지 `macos-tahoe-26.6-xcode-27.2`(Xcode 27.2, iOS 27 SDK)를 씁니다(2026-12-09, App Store Connect의 iOS 27 SDK 경고에 따른 사용자 요청). 기본값 `auto`는 SDK 57에서 Xcode 26.6 이미지를 고릅니다. Xcode 27 이미지는 scene 생명주기가 필요하며 `app.json`의 `expo-build-properties`에서 `ios.enableSceneSupport`를 켜 두었습니다. `eas.json`은 fingerprint에 포함되므로 이 변경이 main에 들어가면 두 플랫폼 모두 새 빌드·제출이 됩니다. 로컬 Xcode 27.2로 시뮬레이터 개발 빌드는 동작했고, EAS 릴리스 빌드는 아직 확인 전입니다.
@@ -72,6 +72,11 @@ Settings → Secrets and variables → Actions에서 설정합니다. 비밀값�
   - API 성공 응답은 60초 재사용합니다. 삭제·중단된 글이 최대 그만큼 HTML에 더 보일 수 있습니다. 없는 글은 404, API 장애나 3초 초과는 원래 HTML을 그대로 보냅니다.
   - `wrangler pages deploy dist`가 저장소 루트의 `functions/`를 함께 올립니다. 개발 서버(`expo start`)에서는 실행되지 않으므로 `npm run build:web` 뒤 `npx wrangler@4 pages dev dist`로 확인합니다. 단위 테스트는 `scripts/prerender.test.mjs`(CI 포함)입니다.
 - 약관 짧은 주소: `/terms`·`/privacy`는 `/legal/terms`·`/legal/privacy`로 301 이동합니다. 원래 주소는 유지합니다(사용자 결정 2026-12-25).
+- 웹 방문 측정(2026-12-27, 사용자 요청): Google Analytics 4를 `src/lib/analytics.ts`에서 gtag.js로 붙입니다. 측정 ID는 공개 식별자이며 GitHub Actions 변수 `EXPO_PUBLIC_GA_ID`로 넣고, main 빌드에만 전달합니다. 값이 없거나 앱이면 아무것도 보내지 않습니다.
+  - 이벤트 이름은 이벤트 정의 문서(텍소노미 v0.2)를 따르고, GA4가 점을 받지 않아 밑줄로 바꿉니다. 보내는 것: `page_view`, `feed_story_impression`(1초 이상, 접속 한 번에 글마다 1회), `feed_full_view_click`, `feed_reaction_click`, `reaction_complete`, `feed_share_click`, `share_link_copy`, `write_entry_click`, `post_create_complete`, `post_create_fail`, `login_provider_click`, `login_complete`, `login_fail`, `signup_complete`, `account_withdraw_complete`. 나머지 P1·P2 이벤트는 넣지 않았습니다.
+  - 글 본문·계정 ID·토큰은 보내지 않습니다. 등록 이벤트에는 글 ID도 넣지 않습니다(익명 글과 작성자 브라우저가 이어지지 않게). 주소는 경로와 `utm_*`만 보내 카카오 로그인 콜백의 `code`·`state`가 나가지 않습니다.
+  - 첫 `page_view`는 gtag의 `config`가, 화면 이동부터는 코드가 보냅니다. 새 GA 태그에는 구글이 태그 관리자 컨테이너와 자동 페이지뷰를 붙이므로, `send_page_view: false`로 끄고 직접 보내면 첫 화면이 두 번 집계됩니다.
+  - GA 관리자 설정(2026-12-27 적용): 속성 `X23# (x23hash)`(571729879), 웹 스트림 `https://x23hash.blog`, 측정 ID `G-DX6DC7XMW6`, 태그 컨테이너 `GTM-PPL68CD4`. 화면 이동은 코드가 직접 보내므로 향상된 측정의 "브라우저 방문 기록 이벤트를 토대로 한 페이지 변경사항"을 껐습니다. 원치 않는 추천에 `kauth.kakao.com`·`accounts.kakao.com`을 넣고 게시했습니다. 화면에서 이메일·전화번호·이름·주소를 찾아내는 "사용자 제공 데이터 자동 감지"는 익명 서비스라 껐습니다(사용자 결정 2026-12-27). 태그 설정은 저장 후 "제출 → 게시"까지 해야 적용됩니다.
 - 동적 라우트는 `public/_redirects`의 재작성 규칙으로 정적 파일에 연결합니다(`/stories/:id` → `stories/[id].html`, `/legal/:kind` → `legal/[kind].html`). 동적 라우트를 추가하면 이 파일에도 한 줄을 추가합니다.
 - `build:web`이 `+not-found.html`을 `404.html`로 복사합니다. 최상위 `404.html`이 없으면 Pages가 없는 주소에도 첫 화면을 200으로 내려줍니다.
 - 카카오 Redirect URI와 서버 CORS에는 프로덕션·develop 미리보기 주소를 모두 등록해야 합니다. 값은 [계정 스펙](account-access.md)의 2026-11-18 기록을 따릅니다.

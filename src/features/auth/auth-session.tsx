@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { registerAuthHooks } from "@/lib/api";
 import {
   createContext,
@@ -65,6 +66,7 @@ export function AuthProvider({
   });
   const memberRef = useRef<number | null>(null);
   const mock = useRef(false);
+  const newMember = useRef(false);
   const authenticatedRef = useRef(onAuthenticated);
   useEffect(() => {
     authenticatedRef.current = onAuthenticated;
@@ -178,7 +180,14 @@ export function AuthProvider({
 
   const loginWithKakaoCode = useCallback(
     async (code: string, redirectUri: string) => {
-      apply(await loginWithKakaoCodeApi(code, redirectUri));
+      const result = await loginWithKakaoCodeApi(code, redirectUri);
+      track("login_complete", {
+        provider: "kakao",
+        is_new_user: result.newMember,
+      });
+      // 새 회원은 필수 동의까지 마쳐야 가입 완료로 셉니다.
+      newMember.current = result.newMember;
+      apply(result);
     },
     [apply],
   );
@@ -202,6 +211,8 @@ export function AuthProvider({
       const renewed = await refreshAccessToken();
       if (!renewed) throw new Error("token refresh failed after consent");
       setStatus("ready");
+      if (newMember.current) track("signup_complete", { provider: "kakao" });
+      newMember.current = false;
       authenticatedRef.current?.();
     },
     [refreshAccessToken],

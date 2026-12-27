@@ -12,6 +12,7 @@ import {
   loadProgress,
   saveProgress,
 } from "@/features/onboarding/progress";
+import { track } from "@/lib/analytics";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -80,6 +81,7 @@ export default function OnboardingRoute() {
         if (to === "feed") return toFeed();
         if (to === "write") {
           finish();
+          track("write_entry_click", { entry_point: "sim_afterglow" });
           if (status === "ready") router.push("/write");
           else router.push({ pathname: "/login", params: { next: "write" } });
           return;

@@ -19,6 +19,7 @@ import {
   setPendingIntent,
 } from "@/features/posts/pending-intent";
 import { StorySheets, type SheetMode } from "@/features/stories/StorySheets";
+import { track } from "@/lib/analytics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -66,12 +67,17 @@ export default function FeedRoute() {
       if (intent.type === "reaction") {
         // 원래 누른 글에 목표 상태(공감)를 1회 적용합니다. 재조회 목록에도 서버 상태로 반영됩니다.
         setReaction(intent.postId, true)
-          .then((result) =>
+          .then((result) => {
+            track("reaction_complete", {
+              post_id: intent.postId,
+              reacted: result.reacted,
+              via_login_return: true,
+            });
             feed.updateItem(intent.postId, {
               reacted: result.reacted,
               reactionCount: result.reactionCount,
-            }),
-          )
+            });
+          })
           .catch(() => {});
       } else {
         // 신고·차단은 자동 접수하지 않고 해당 시트를 다시 열기만 합니다.
@@ -82,6 +88,10 @@ export default function FeedRoute() {
 
   const reacting = useRef(new Set<string>());
   const onReact = (story: Story) => {
+    track("feed_reaction_click", {
+      post_id: story.id,
+      desired_state: story.reacted ? "off" : "on",
+    });
     if (!ready) {
       setPendingIntent({ type: "reaction", postId: story.id });
       router.push({ pathname: "/login", params: { next: "feed" } });
@@ -91,12 +101,17 @@ export default function FeedRoute() {
     reacting.current.add(story.id);
     // 목표 최종 상태를 요청 시작 시 고정합니다. 성공 결과만 반영하고 실패는 기존 값을 유지합니다.
     setReaction(story.id, !story.reacted)
-      .then((result) =>
+      .then((result) => {
+        track("reaction_complete", {
+          post_id: story.id,
+          reacted: result.reacted,
+          via_login_return: false,
+        });
         feed.updateItem(story.id, {
           reacted: result.reacted,
           reactionCount: result.reactionCount,
-        }),
-      )
+        });
+      })
       .catch(() => {})
       .finally(() => {
         reacting.current.delete(story.id);
@@ -116,9 +131,10 @@ export default function FeedRoute() {
         bellDot={bellDot}
         onBell={() => router.push("/notifications")}
         onReact={onReact}
-        onShare={(story) =>
-          setSheet({ storyId: story.id, shareUrl: story.shareUrl, mode: "share" })
-        }
+        onShare={(story) => {
+          track("feed_share_click", { post_id: story.id });
+          setSheet({ storyId: story.id, shareUrl: story.shareUrl, mode: "share" });
+        }}
         onMore={(story) =>
           setSheet({ storyId: story.id, shareUrl: story.shareUrl, mode: "manage" })
         }
