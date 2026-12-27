@@ -4,6 +4,7 @@ import {
   getDeletionStatus,
   requestWithdrawal,
 } from "@/features/settings/api";
+import { track } from "@/lib/analytics";
 import { ApiError } from "@/lib/api";
 import { randomId } from "@/lib/ids";
 import { Redirect, router } from "expo-router";
@@ -37,7 +38,10 @@ export default function DeleteAccountRoute() {
       onBack={() =>
         router.canGoBack() ? router.back() : router.replace("/settings")
       }
-      withdraw={withdraw}
+      withdraw={async () => {
+        await withdraw();
+        track("account_withdraw_complete");
+      }}
       onFinish={() => {
         // 서버 토큰은 이미 무효지만 로컬 세션·저장값을 정리합니다.
         void logout();

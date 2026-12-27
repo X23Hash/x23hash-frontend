@@ -3,6 +3,8 @@ import { invalidateFeed } from "@/features/posts/feed-refresh";
 import { validBody } from "@/features/writing/body-rules";
 import { ResultScreen } from "@/features/writing/ResultScreen";
 import { useWritingSession } from "@/features/writing/writing-session";
+import { track } from "@/lib/analytics";
+import { ApiError } from "@/lib/api";
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
 
@@ -19,9 +21,24 @@ export default function ResultRoute() {
   };
   return (
     <ResultScreen
-      submit={(checkFirst) =>
-        submitStory(target.body, target.id, checkFirst, target.background)
-      }
+      submit={async (checkFirst) => {
+        try {
+          const postId = await submitStory(
+            target.body,
+            target.id,
+            checkFirst,
+            target.background,
+          );
+          track("post_create_complete", { is_retry: checkFirst });
+          return postId;
+        } catch (error) {
+          track("post_create_fail", {
+            is_retry: checkFirst,
+            error_code: error instanceof ApiError ? error.code : "UNKNOWN",
+          });
+          throw error;
+        }
+      }}
       onDone={finish}
       onExplore={() => router.dismissTo("/")}
       onMyStory={(postId) => {

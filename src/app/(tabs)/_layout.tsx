@@ -2,6 +2,7 @@ import { Icon } from "@/components/ui/icons";
 import { useOverlayOpen } from "@/components/ui/overlay-state";
 import { useSession } from "@/features/auth/auth-session";
 import { useBgm } from "@/features/bgm/use-bgm";
+import { track } from "@/lib/analytics";
 import { tabBarBottom, tokens as t, type } from "@/theme/tokens";
 import { router, usePathname } from "expo-router";
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
@@ -59,9 +60,10 @@ export default function TabsLayout() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="글쓰기"
-            onPress={() =>
-              router.push(status === "ready" ? "/write" : "/login")
-            }
+            onPress={() => {
+              track("write_entry_click", { entry_point: "feed_plus" });
+              router.push(status === "ready" ? "/write" : "/login");
+            }}
             style={styles.fab}
           >
             <Icon name="plus" size={28} color={t.background} />

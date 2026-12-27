@@ -12,6 +12,7 @@ import {
 } from "@/features/auth/kakao-native";
 import { LoginScreen, type LoginPhase } from "@/features/auth/LoginScreen";
 import { resolveReturn } from "@/features/auth/return-target";
+import { track } from "@/lib/analytics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -41,6 +42,7 @@ export default function LoginRoute() {
       if (!check.valid) throw new Error("state mismatch");
       await loginWithKakaoCode(code, kakaoRedirectUri());
     })().catch((error) => {
+      track("login_fail", { provider: "kakao" });
       setFailDetail(error instanceof Error ? error.message : String(error));
       setPhase("failed");
     });
@@ -58,6 +60,10 @@ export default function LoginRoute() {
     );
   // 웹은 인가 코드 리다이렉트, 네이티브는 카카오 SDK의 ID 토큰으로 로그인합니다.
   const toKakao = () => {
+    track("login_provider_click", {
+      provider: "kakao",
+      entry_point: returnKey ?? "write",
+    });
     if (Platform.OS === "web") {
       const web = globalThis as { location?: { href: string } };
       if (web.location) web.location.href = buildKakaoAuthorizeUrl(returnKey);

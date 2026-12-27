@@ -2,6 +2,7 @@ import { BellButton } from "@/components/ui/bell-button";
 import { Button } from "@/components/ui/button";
 import { Icon, Logo } from "@/components/ui/icons";
 import { fullBleed, useSideInsets } from "@/components/ui/side-insets";
+import { track } from "@/lib/analytics";
 import { tokens as t, type } from "@/theme/tokens";
 import { Image as ExpoImage } from "expo-image";
 import { useFocusEffect } from "expo-router";
@@ -79,6 +80,29 @@ export function FeedScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
   const focused = useRef(true);
+  // 한 글이 1초 이상 보이면 읽은 것으로 세고, 접속 한 번에 글마다 한 번만 보냅니다(이벤트 정의 문서 기준).
+  const seen = useRef(new Set<string>());
+  const reading1s = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const watch = (index: number) => {
+    clearTimeout(reading1s.current);
+    const story = feed.items[index];
+    if (Platform.OS !== "web" || !story || seen.current.has(story.id)) return;
+    reading1s.current = setTimeout(() => {
+      if (!focused.current || document.hidden) return;
+      seen.current.add(story.id);
+      track("feed_story_impression", {
+        post_id: story.id,
+        position: index + 1,
+        background_type: story.background.type,
+      });
+    }, 1000);
+  };
+  const firstId = feed.items[0]?.id;
+  useEffect(() => {
+    watch(page.current);
+    return () => clearTimeout(reading1s.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstId]);
   // 웹은 탭이 숨겨질 때(display:none) 브라우저가 스크롤 위치를 버리므로, 복귀 시 추적해 둔 위치로 복원합니다.
   useFocusEffect(
     useCallback(() => {
@@ -138,7 +162,10 @@ export function FeedScreen({
               onReact={onReact && (() => onReact(item))}
               onShare={onShare && (() => onShare(item))}
               onMore={onMore && (() => onMore(item))}
-              onReadAll={() => setReadingId(item.id)}
+              onReadAll={() => {
+                track("feed_full_view_click", { post_id: item.id });
+                setReadingId(item.id);
+              }}
             />
           )}
           style={styles.list}
@@ -220,6 +247,7 @@ export function FeedScreen({
             if (Math.abs(y - nearest * height) < 1 && nearest !== page.current) {
               page.current = nearest;
               prefetchAhead(nearest);
+              watch(nearest);
               // 한참 지나간 글은 목록에서 덜어 냅니다. 덜어 낸 만큼 위치 기록도 함께 당기고,
               // 화면 위치는 maintainVisibleContentPosition(앱)과 아래 보정(웹)이 유지합니다.
               // 웹은 덜어 내지 않습니다. 덜어 낸 뒤 위치를 맞춰도 브라우저의 스냅이 엉뚱한 카드로 다시 맞춰
