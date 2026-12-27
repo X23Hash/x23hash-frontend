@@ -129,7 +129,7 @@
 
 화면·시트 모션: 전체 화면은 `FlowPage`의 reanimated FadeInDown 진입과 네이티브 스택 `slide_from_right` 전환, 시트는 `BottomSheet`·로그인 시트의 배경 FadeIn + SlideInDown(280ms, ease-out cubic, 바운스 없음)을 사용합니다. 스프링 바운스는 과하다는 사용자 피드백으로 제외했습니다. RN `Modal` 안에서는 reanimated 진입 애니메이션이 네이티브에서 실행되지 않아 `BottomSheet`는 Modal 대신 화면 위 오버레이로 그립니다. 닫기(2026-12-10 사용자 요청): 딤 탭, 아래로 끌기(화면 30% 이상 또는 빠르게 쳐 내림, 덜 끌면 180ms로 제자리), Android 뒤로 가기, 시트 안 닫기·확인 버튼(`ref.dismiss()`) 모두 아래로 내려가는 애니메이션(최대 220ms, ease-in quad, 빠르게 쳐 내리면 그 속도만큼 짧게) 뒤에 닫힙니다. `visible`이 false가 되어 닫힐 때도 같습니다. 전체보기 시트는 자체 끌기를 쓰고, 닫히는 동안 마지막 글을 유지합니다. 모션 시간·easing의 확정 값과 동작 줄이기(reduce motion) 대응은 디자인 토큰과 함께 추후 확정합니다.
 
-공통 구현은 `Icon`, `Button`(v0.2에서 옛 `ActionButton`을 대체, 2026-11-25 삭제), 2026-10-22 추가한 `FlowPage`(헤더·스크롤·푸터 골격), `BottomSheet`(배경 잠금 시트, v0.2 손잡이), v0.2에서 추가한 `StatusPage`(확인·완료·빈 상태 공통 구성), `CircleAction`, `BellButton`, `CheckCircle`입니다. 상태 화면·하단 탭·StoryCard는 피드 전용입니다. 기존 Expo 템플릿의 `constants/theme.ts`와 explore 화면은 유지하며 제품 토큰을 참조하지 않습니다. 템플릿 전환 시 정리합니다. 브랜드는 텍스트로 표시하고 아이콘은 SVG 선으로 작성했습니다. 최종 로고·아이콘 원본과의 일치 검수는 남아 있습니다.
+공통 구현은 `Icon`, `Button`(v0.2에서 옛 `ActionButton`을 대체, 2026-11-25 삭제), 2026-10-22 추가한 `FlowPage`(헤더·스크롤·푸터 골격), `BottomSheet`(배경 잠금 시트, v0.2 손잡이), v0.2에서 추가한 `StatusPage`(확인·완료·빈 상태 공통 구성), `CircleAction`, `BellButton`, `CheckCircle`입니다. 상태 화면·하단 탭·StoryCard는 피드 전용입니다. 기존 Expo 템플릿의 `constants/theme.ts`는 유지하며 제품 토큰을 참조하지 않습니다(explore 화면은 2026-12-27 삭제). 템플릿 전환 시 정리합니다. 브랜드는 텍스트로 표시하고 아이콘은 SVG 선으로 작성했습니다. 최종 로고·아이콘 원본과의 일치 검수는 남아 있습니다.
 
 | 자산 | 경로·출처 | 사용 기준 |
 | --- | --- | --- |
