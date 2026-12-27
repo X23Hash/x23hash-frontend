@@ -4,6 +4,7 @@ import {
 } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { FlowPage } from "@/components/ui/flow-page";
+import { LegalLinks } from "@/components/ui/legal-links";
 import { holdOverlay } from "@/components/ui/overlay-state";
 import { StatusPage, statusTop } from "@/components/ui/status-page";
 import { ApiError } from "@/lib/api";
@@ -305,6 +306,8 @@ export function StorySheets({
               }
             />
             <Button variant="secondary" label="닫기" onPress={dismiss} />
+            {/* 피드는 하단 자리가 없어 약관 링크를 여기에 둡니다. */}
+            <LegalLinks />
           </View>
         </>
       )}

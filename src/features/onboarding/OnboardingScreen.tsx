@@ -1,10 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Icon, Logo } from "@/components/ui/icons";
+import { LegalLinks } from "@/components/ui/legal-links";
 import { useSideInsets } from "@/components/ui/side-insets";
 import { tokens as t, type } from "@/theme/tokens";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -67,7 +69,9 @@ export function OnboardingScreen({
   const window = useWindowDimensions();
   const column = Math.min(window.width, t.maxWidth);
   const ratio = tallPanel(episode, scene) ? 588 / 512 : 555 / 512;
-  const footer = current.ctas.length * 48 + (current.ctas.length - 1) * 12 + 24;
+  // 웹은 버튼 아래에 약관 링크 한 줄(간격 12 + 18)이 더 있습니다.
+  const footer =
+    current.ctas.length * 60 + 12 + (Platform.OS === "web" ? 30 : 0);
   const titleHeight =
     current.title.split("\n").length * type.heading.lineHeight;
   const room =
@@ -175,6 +179,7 @@ export function OnboardingScreen({
               onPress={() => onSelect(cta.to)}
             />
           ))}
+          <LegalLinks />
         </FadeIn>
       </View>
     </View>

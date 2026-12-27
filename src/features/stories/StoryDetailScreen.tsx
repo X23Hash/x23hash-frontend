@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { CircleAction } from "@/components/ui/circle-action";
 import { FlowPage, flowStyles as f } from "@/components/ui/flow-page";
 import { Icon, Logo } from "@/components/ui/icons";
+import { LegalLinks } from "@/components/ui/legal-links";
 import { fullBleed, useSideInsets } from "@/components/ui/side-insets";
 import { StatusPage, statusTop } from "@/components/ui/status-page";
 import { tabBarBottom, tokens as t, type } from "@/theme/tokens";
@@ -185,6 +186,9 @@ export function StoryDetailScreen({
             )}
           </View>
         </View>
+        <LegalLinks
+          style={[styles.legal, { bottom: insets.bottom + t.gutter }]}
+        />
       </View>
     </View>
   );
@@ -237,4 +241,5 @@ const styles = StyleSheet.create({
   dash: { width: 12, height: 1, backgroundColor: t.selected },
   signatureText: { ...type.caption, color: t.storyText },
   actions: { gap: 6 },
+  legal: { position: "absolute", left: 0, right: 0 },
 });
