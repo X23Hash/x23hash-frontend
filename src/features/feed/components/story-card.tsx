@@ -2,6 +2,7 @@ import { Icon } from "@/components/ui/icons";
 import { fullBleed, useSideInsets } from "@/components/ui/side-insets";
 import { tabBarBottom, tokens as t, type } from "@/theme/tokens";
 import { LinearGradient } from "expo-linear-gradient";
+import { Link } from "expo-router";
 import { useState } from "react";
 import {
   Platform,
@@ -25,6 +26,7 @@ export const snapStart =
 
 // 03.01·03.04·03.05: 날짜·본문·서명 블록을 하단 기준선에 붙이고 오른쪽 버튼 열과 아랫선을 맞춥니다.
 // 본문은 카드 안에서 스크롤하지 않습니다. 영역을 넘으면 마지막 줄을 흐리고 "전체보기"로 시트를 엽니다.
+// 본문을 누르면 글 상세로 갑니다. 웹에서는 봇도 따라갈 수 있는 실제 링크(a)입니다.
 export function StoryCard({
   story,
   height,
@@ -63,30 +65,35 @@ export function StoryCard({
       >
         <View style={styles.block}>
           <Text style={styles.date}>{story.postedAt}</Text>
-          <View style={styles.clip}>
-            {/* 네이티브의 Text는 부모 높이에 맞춰 잘려서 측정되므로, 스크롤을 끈 ScrollView로
-                보이는 높이(onLayout)와 전체 높이(onContentSizeChange)를 따로 잽니다. */}
-            <ScrollView
-              scrollEnabled={false}
-              // iOS 상태 표시줄 탭(맨 위로)이 피드 목록에 가도록, 스크롤하지 않는 이 영역은 대상에서 뺍니다.
-              scrollsToTop={false}
-              showsVerticalScrollIndicator={false}
-              // 웹은 스크롤을 끈 ScrollView에 touch-action: none을 붙여 본문 위에서 피드를 넘길 수 없습니다.
-              // 본문은 누를 일이 없으니 터치를 아래 피드로 흘려보냅니다(2026-12-10 사용자 보고).
-              style={[styles.window, Platform.OS === "web" && styles.passThrough]}
-              onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
-              onContentSizeChange={(_, contentHeight) => setFull(contentHeight)}
-            >
-              <Text style={styles.body}>{story.body}</Text>
-            </ScrollView>
-            {overflow && (
-              <LinearGradient
-                colors={fadeColors(story.background)}
-                style={styles.fade}
-                pointerEvents="none"
-              />
-            )}
-          </View>
+          <Link
+            href={{ pathname: "/stories/[id]", params: { id: story.id } }}
+            asChild
+          >
+            <Pressable style={styles.clip}>
+              {/* 네이티브의 Text는 부모 높이에 맞춰 잘려서 측정되므로, 스크롤을 끈 ScrollView로
+                  보이는 높이(onLayout)와 전체 높이(onContentSizeChange)를 따로 잽니다. */}
+              <ScrollView
+                scrollEnabled={false}
+                // iOS 상태 표시줄 탭(맨 위로)이 피드 목록에 가도록, 스크롤하지 않는 이 영역은 대상에서 뺍니다.
+                scrollsToTop={false}
+                showsVerticalScrollIndicator={false}
+                // 웹은 스크롤을 끈 ScrollView에 touch-action: none을 붙여 본문 위에서 피드를 넘길 수 없습니다.
+                // 터치는 바깥의 링크가 받아 넘기기와 누르기가 모두 됩니다(2026-12-10 사용자 보고).
+                style={[styles.window, styles.passThrough]}
+                onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
+                onContentSizeChange={(_, contentHeight) => setFull(contentHeight)}
+              >
+                <Text style={styles.body}>{story.body}</Text>
+              </ScrollView>
+              {overflow && (
+                <LinearGradient
+                  colors={fadeColors(story.background)}
+                  style={styles.fade}
+                  pointerEvents="none"
+                />
+              )}
+            </Pressable>
+          </Link>
           {overflow && (
             <Pressable
               accessibilityRole="button"

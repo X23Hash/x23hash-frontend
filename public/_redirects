@@ -1,2 +1,4 @@
 /stories/:id /stories/[id] 200
 /legal/:kind /legal/[kind] 200
+/terms /legal/terms 301
+/privacy /legal/privacy 301

@@ -1,5 +1,6 @@
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { LegalLinks } from "@/components/ui/legal-links";
 import { StatusPage, statusTop } from "@/components/ui/status-page";
 import { tokens as t, type } from "@/theme/tokens";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -105,6 +106,7 @@ export function LoginScreen({
         {providers}
         <Button variant="secondary" label="나중에 할게요" onPress={onCancel} />
         {mock}
+        <LegalLinks />
       </View>
     </BottomSheet>
   );

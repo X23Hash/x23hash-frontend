@@ -63,3 +63,6 @@ example
 /.claude/*
 !/.claude/skills/
 !/.claude/skills/**
+
+# Cloudflare Pages local preview
+.wrangler/
