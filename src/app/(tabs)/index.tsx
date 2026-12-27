@@ -21,6 +21,7 @@ import {
 import { StorySheets, type SheetMode } from "@/features/stories/StorySheets";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Platform } from "react-native";
 
 export default function FeedRoute() {
   const { status } = useSession();
@@ -102,9 +103,10 @@ export default function FeedRoute() {
       });
   };
 
-  // 첫 방문(이력 없음)과 미완료 진행은 시뮬레이션으로 보냅니다. 개발용 시나리오 검수는 예외입니다.
+  // 앱의 첫 방문(이력 없음)과 미완료 진행은 시뮬레이션으로 보냅니다. 개발용 시나리오 검수는 예외입니다.
+  // 웹은 바로 피드를 보이고, 시뮬레이션은 /onboarding으로 직접 들어온 경우에만 보입니다(사용자 결정 2026-12-25).
   const [progress] = useState(() => loadProgress());
-  if (!progress?.done && !(__DEV__ && parameter))
+  if (Platform.OS !== "web" && !progress?.done && !(__DEV__ && parameter))
     return <Redirect href="/onboarding" />;
   return (
     <>
