@@ -32,7 +32,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: node --test scripts/app-test-release.test.mjs
+      - run: node --test scripts/app-test-release.test.mjs scripts/prerender.test.mjs
 
   web:
     needs: check

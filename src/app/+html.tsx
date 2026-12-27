@@ -27,12 +27,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="apple-mobile-web-app-title" content={title} />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        {/* 애드센스 사이트 소유권 확인용 스크립트(요청 2026-12-10). ads.txt는 public/에 있습니다. */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7852686380701127"
-          crossOrigin="anonymous"
-        />
+        {/* 애드센스 스크립트는 여기 두지 않고, 글이 있는 화면에만 functions/_middleware.ts가 넣습니다. */}
         <ScrollViewStyleReset />
       </head>
       <body>{children}</body>

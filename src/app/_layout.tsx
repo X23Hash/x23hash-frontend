@@ -43,7 +43,10 @@ export default function RootLayout() {
     "Pretendard-SemiBold": require("@/assets/fonts/Pretendard-SemiBold.otf"),
   });
   useEffect(() => {
-    if (loaded || error) void SplashScreen.hideAsync();
+    if (!loaded && !error) return;
+    void SplashScreen.hideAsync();
+    // 앱이 화면을 그리기 시작하면 서버가 HTML에 넣어 둔 글(functions/_middleware.ts)을 지웁니다.
+    if (Platform.OS === "web") document.getElementById("prerender")?.remove();
   }, [loaded, error]);
   if (!loaded && !error) return null;
   return (

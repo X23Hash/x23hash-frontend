@@ -62,9 +62,16 @@ Settings → Secrets and variables → Actions에서 설정합니다. 비밀값�
 
 - Pages 프로젝트 `x23hash`는 Direct Upload 방식입니다. 빌드는 Actions가 하고 결과물 `dist`만 `npx wrangler@4 pages deploy dist --project-name x23hash --branch <브랜치>`로 올립니다. Direct Upload 프로젝트는 Git 연동으로 바꿀 수 없으므로 대시보드에서 저장소를 연결하지 않습니다.
 - 웹 공통 머리말(2026-12-09, 사용자 요청): 탭 제목 `X23#`(`src/app/_layout.tsx`의 `Head`), 검색 설명·공유 미리보기 제목·설명·`lang="ko"`(`src/app/+html.tsx`), 아이폰 홈 화면 아이콘 `public/apple-touch-icon.png`(앱 아이콘 180px). 공유 미리보기 이미지는 `https://x23hash.blog/og.png`(`public/og.png`, 스토어 그래픽 1024×500)입니다. 정적 웹이라 글마다 다른 미리보기는 없습니다. 정적 렌더링이 빈 `<title>`을 먼저 넣기 때문에 제목은 `+html.tsx`가 아니라 `Head`로 정합니다. `Head`는 iOS에서 Handoff 경고를 띄워 웹에서만 그립니다(2026-12-10).
-- 애드센스 사이트 소유권 확인(2026-12-10, 사용자 요청): 모든 페이지 `<head>`에 `adsbygoogle.js?client=ca-pub-7852686380701127` 스크립트(`src/app/+html.tsx`), `https://x23hash.blog/ads.txt`(`public/ads.txt`, 한 줄). 광고 단위는 아직 넣지 않았습니다.
+- 애드센스 사이트 소유권 확인(2026-12-10, 사용자 요청): `adsbygoogle.js?client=ca-pub-7852686380701127` 스크립트와 `https://x23hash.blog/ads.txt`(`public/ads.txt`, 한 줄). 2026-12-25부터 스크립트는 모든 페이지가 아니라 글이 실제로 들어간 피드·글 상세 HTML에만 들어갑니다(아래 서버에서 글 넣기). 온보딩·MY·로그인·약관 등에는 없습니다. 광고 단위는 아직 넣지 않았습니다.
 - 프로덕션 도메인(2026-12-09): `x23hash.blog`(hosting.kr 구입)의 네임서버를 웹 담당 Cloudflare 계정으로 돌리고, Pages `x23hash` 프로젝트의 Custom domains에 `x23hash.blog`·`www.x23hash.blog`를 연결했습니다(두 이름 모두 `x23hash.pages.dev` CNAME, 프록시). 루트 도메인은 도메인과 Pages가 같은 Cloudflare 계정에 있어야 연결됩니다. 백엔드 API와 관리자 페이지는 백엔드 쪽 도메인을 그대로 씁니다. 기본 주소 `x23hash.pages.dev`도 계속 동작합니다.
 - 배포 브랜치가 프로젝트의 프로덕션 브랜치와 같으면 `x23hash.pages.dev`, 다르면 `<브랜치>.x23hash.pages.dev` 미리보기로 올라갑니다. 프로덕션 브랜치는 `main`입니다(프로젝트를 `wrangler pages project create x23hash --production-branch main`으로 만든 사용자 터미널 기록, 2026-11-18).
+- 서버에서 글 넣기(2026-12-25, 기획 요청: view-source에 글이 보일 것): 정적 HTML은 본문이 비어 있어, Cloudflare Pages Functions(`functions/_middleware.ts`)가 접속 시점에 API에서 글을 받아 HTML에 넣습니다. `/`는 최신 글과 상세 링크, `/stories/{id}`는 글 본문, `/legal/terms`·`/legal/privacy`는 관리자에 등록된 문서입니다.
+  - 앱이 켜지면 `src/app/_layout.tsx`가 넣어 둔 내용(`#prerender`)을 지우고 기존 화면을 그립니다. 봇에게만 다른 내용을 보이는 것이 아니라 같은 API의 같은 글입니다.
+  - Expo의 서버 렌더링은 SDK 58부터 정식이라(57은 실험 기능) 쓰지 않았습니다. `web.output`은 `static` 그대로입니다.
+  - 실행 주소는 `public/_routes.json`으로 한정합니다. 무료 요금제의 실행 한도를 이미지·스크립트 요청이 쓰지 않게 하기 위해서입니다.
+  - API 성공 응답은 60초 재사용합니다. 삭제·중단된 글이 최대 그만큼 HTML에 더 보일 수 있습니다. 없는 글은 404, API 장애나 3초 초과는 원래 HTML을 그대로 보냅니다.
+  - `wrangler pages deploy dist`가 저장소 루트의 `functions/`를 함께 올립니다. 개발 서버(`expo start`)에서는 실행되지 않으므로 `npm run build:web` 뒤 `npx wrangler@4 pages dev dist`로 확인합니다. 단위 테스트는 `scripts/prerender.test.mjs`(CI 포함)입니다.
+- 약관 짧은 주소: `/terms`·`/privacy`는 `/legal/terms`·`/legal/privacy`로 301 이동합니다. 원래 주소는 유지합니다(사용자 결정 2026-12-25).
 - 동적 라우트는 `public/_redirects`의 재작성 규칙으로 정적 파일에 연결합니다(`/stories/:id` → `stories/[id].html`, `/legal/:kind` → `legal/[kind].html`). 동적 라우트를 추가하면 이 파일에도 한 줄을 추가합니다.
 - `build:web`이 `+not-found.html`을 `404.html`로 복사합니다. 최상위 `404.html`이 없으면 Pages가 없는 주소에도 첫 화면을 200으로 내려줍니다.
 - 카카오 Redirect URI와 서버 CORS에는 프로덕션·develop 미리보기 주소를 모두 등록해야 합니다. 값은 [계정 스펙](account-access.md)의 2026-11-18 기록을 따릅니다.
