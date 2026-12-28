@@ -28,6 +28,7 @@ export function FeedScreen({
   feed,
   bellDot = false,
   onBell,
+  onPlay,
   onReact,
   onShare,
   onMore,
@@ -35,6 +36,8 @@ export function FeedScreen({
   feed: Feed;
   bellDot?: boolean;
   onBell?: () => void;
+  // 메타버스 입구. 없으면 버튼을 그리지 않습니다.
+  onPlay?: () => void;
   onReact?: (story: Story) => void;
   onShare?: (story: Story) => void;
   onMore?: (story: Story) => void;
@@ -358,6 +361,20 @@ export function FeedScreen({
           >
             <Logo />
           </Pressable>
+          {onPlay && (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="스물세 시로 가기"
+              onPress={onPlay}
+              style={({ pressed }) => [
+                styles.play,
+                { left: side.safeLeft - side.left },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={styles.playLabel}>스물세 시</Text>
+            </Pressable>
+          )}
           <View style={[styles.bell, { right: side.safeRight - side.right }]}>
             <BellButton dot={bellDot} onPress={onBell} />
           </View>
@@ -399,6 +416,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bell: { position: "absolute", right: 0 },
+  play: {
+    position: "absolute",
+    height: 44,
+    paddingHorizontal: t.gutter,
+    justifyContent: "center",
+  },
+  playLabel: { ...type.guide, color: t.text },
   refreshing: { position: "absolute", alignSelf: "center" },
   statusBar: { position: "absolute", top: 0, left: 0, right: 0 },
   loading: { alignItems: "center", justifyContent: "center", gap: 16 },

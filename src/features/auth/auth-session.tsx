@@ -18,6 +18,7 @@ import {
 } from "./api/auth-api";
 import { postConsents } from "./api/legal-api";
 import { clearSession, loadSession, saveSession } from "./session-store";
+import { tokenTimeLeft } from "./token-time";
 
 // restoring: 앱 시작 시 저장된 리프레시 토큰으로 세션을 되살리는 중입니다.
 // pending-consent: 로그인은 됐지만 필수 동의 확인 전입니다(08.06). 약관 개정 시 서버가 다시 요구할 수 있습니다.
@@ -42,7 +43,12 @@ type Session = {
   agree: (termsVersion: string, privacyVersion: string) => Promise<void>;
   cancelPending: () => void;
   logout: () => Promise<void>;
+  // 메타버스로 넘길 액세스 토큰. 로그인·동의 전이거나 mock 세션이면 null입니다.
+  handoffToken: () => Promise<string | null>;
 };
+
+// 메타버스에는 갱신 수단을 넘기지 않으므로, 이보다 적게 남은 토큰은 새로 받아 넘깁니다.
+const handoffMinimumMs = 10 * 60 * 1000;
 
 const Context = createContext<Session | null>(null);
 
@@ -236,6 +242,13 @@ export function AuthProvider({
           if (status === "pending-consent") reset();
         },
         logout: async () => reset(),
+        handoffToken: async () => {
+          const { access } = tokens.current;
+          if (status !== "ready" || !access) return null;
+          return tokenTimeLeft(access) > handoffMinimumMs
+            ? access
+            : refreshAccessToken();
+        },
       }}
     >
       {children}

@@ -38,7 +38,7 @@
 - 원본: `.github/workflows/build-deploy.yml`, `eas.json`, `package.json`, `eslint.config.js`
 - GitHub Actions Linux runner·Node.js 24에서 npm 잠금 파일로 설치하고 Expo 기본 ESLint 설정과 타입 검사를 수행합니다. 네이티브 컴파일·서명은 EAS Build에서 수행합니다.
 - EAS는 `npx --yes eas-cli@latest`로 실행합니다. 네이티브 프로필의 EAS 환경은 development·production으로 명시했습니다.
-- 웹 export는 Actions 환경에서 수행합니다. 웹 전용 값은 `EXPO_PUBLIC_KAKAO_CLIENT_ID`와 `EXPO_PUBLIC_GA_ID`입니다. 추가 시 웹과 네이티브의 `EXPO_PUBLIC_*` 값이 같은 환경을 가리키도록 별도 설정합니다.
+- 웹 export는 Actions 환경에서 수행합니다. 웹 전용 값은 `EXPO_PUBLIC_KAKAO_CLIENT_ID`와 `EXPO_PUBLIC_GA_ID`입니다. 메타버스 주소 `EXPO_PUBLIC_PLAY_URL`(예: `https://play.x23hash.blog/`)은 웹은 GitHub Actions 변수, 앱은 EAS 환경변수에 넣습니다. 비어 있으면 피드의 입구가 보이지 않으므로 메타버스 주소가 열린 뒤에 등록합니다. 추가 시 웹과 네이티브의 `EXPO_PUBLIC_*` 값이 같은 환경을 가리키도록 별도 설정합니다.
 - 웹 Actions 타임아웃은 20분입니다. 앱 스킬은 원격 Build·Submit 완료를 기다리며, 터미널 종료가 원격 작업도 취소한다고 가정하지 않습니다.
 - 기존 production의 원격 버전 autoIncrement를 유지합니다. iOS 앱 ID는 앱 등록 후 eas.json의 submit.production.ios.ascAppId에 확인된 값을 기록합니다.
 - iOS 스토어 빌드(production, 이를 잇는 testing)는 EAS 이미지 `macos-tahoe-26.6-xcode-27.2`(Xcode 27.2, iOS 27 SDK)를 씁니다(2026-12-09, App Store Connect의 iOS 27 SDK 경고에 따른 사용자 요청). 기본값 `auto`는 SDK 57에서 Xcode 26.6 이미지를 고릅니다. Xcode 27 이미지는 scene 생명주기가 필요하며 `app.json`의 `expo-build-properties`에서 `ios.enableSceneSupport`를 켜 두었습니다. `eas.json`은 fingerprint에 포함되므로 이 변경이 main에 들어가면 두 플랫폼 모두 새 빌드·제출이 됩니다. 로컬 Xcode 27.2로 시뮬레이터 개발 빌드는 동작했고, EAS 릴리스 빌드는 아직 확인 전입니다.
