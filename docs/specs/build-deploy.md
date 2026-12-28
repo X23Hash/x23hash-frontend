@@ -85,6 +85,8 @@ Settings → Secrets and variables → Actions에서 설정합니다. 비밀값�
   - 네이티브 구성이 바뀌므로 main에 반영하면 OTA가 아니라 두 플랫폼 새 빌드로 나갑니다.
   - 앱은 100번째 글부터 지나간 글을 목록에서 덜어 내므로, 그 뒤 `feed_story_impression`의 `position`은 실제보다 작습니다.
   - 로컬 Android 릴리스 빌드는 Gradle 기본 Metaspace 512MB로는 메모리 부족으로 실패합니다. `-Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=1024m"`을 붙입니다. EAS 빌드 서버는 기본값이 1GB입니다.
+- 스토어 등록정보(2026-12-28): 문구와 이미지 원본은 피그마 `x23#` 파일의 Store 페이지입니다. App Store 설명은 이모지를 받지 않아 소제목 앞 이모지만 `■`로 바꿨습니다. 약관이 만 14세 이상 가입이라 App Store 연령 등급은 계산값 13+ 대신 16+(한국 15+)로 올렸습니다. 카테고리는 라이프스타일(보조 소셜 네트워킹), 저작권은 약관의 운영자 이름입니다.
+  - App Store 개인정보 답변: 사용자 ID·사진·작성 글(앱 기능, 신원 연결), 제품 상호작용(분석·앱 기능, 신원 연결), 기기 ID·대략적인 위치(분석, 연결 안 함). 추적에는 쓰지 않습니다. 수집 항목이 바뀌면 함께 고칩니다.
 - 동적 라우트는 `public/_redirects`의 재작성 규칙으로 정적 파일에 연결합니다(`/stories/:id` → `stories/[id].html`, `/legal/:kind` → `legal/[kind].html`). 동적 라우트를 추가하면 이 파일에도 한 줄을 추가합니다.
 - `build:web`이 `+not-found.html`을 `404.html`로 복사합니다. 최상위 `404.html`이 없으면 Pages가 없는 주소에도 첫 화면을 200으로 내려줍니다.
 - 카카오 Redirect URI와 서버 CORS에는 프로덕션·develop 미리보기 주소를 모두 등록해야 합니다. 값은 [계정 스펙](account-access.md)의 2026-11-18 기록을 따릅니다.
