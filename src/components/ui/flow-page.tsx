@@ -11,7 +11,6 @@ import {
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Logo } from "./icons";
-import { LegalLinks } from "./legal-links";
 import { useSideInsets } from "./side-insets";
 import { useKeyboardVisible } from "./use-keyboard-visible";
 
@@ -85,7 +84,6 @@ export function FlowPage({
           >
             {children}
           </Animated.View>
-          <LegalLinks style={styles.legal} />
         </ScrollView>
         {footer}
       </View>
@@ -112,5 +110,4 @@ const styles = StyleSheet.create({
   },
   body: { flexGrow: 1, padding: t.gutter, paddingBottom: 48 },
   animated: { flex: 1, gap: 24 },
-  legal: { marginTop: 32 },
 });

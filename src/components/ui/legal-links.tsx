@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-// 웹 화면 아래의 약관 링크입니다(기획 요청 2026-12-25). 앱은 설정에서 엽니다.
+// 웹의 주요 화면(피드 더보기·글 상세·로그인·MY)에 두는 약관 링크입니다. 앱은 설정에서 엽니다.
 export function LegalLinks({ style }: { style?: StyleProp<ViewStyle> }) {
   if (Platform.OS !== "web") return null;
   return (
