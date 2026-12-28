@@ -2,6 +2,7 @@ import { BellButton } from "@/components/ui/bell-button";
 import { Button } from "@/components/ui/button";
 import { FlowPage, flowStyles as f } from "@/components/ui/flow-page";
 import { Icon } from "@/components/ui/icons";
+import { LegalLinks } from "@/components/ui/legal-links";
 import { tokens as t, type } from "@/theme/tokens";
 import {
   ActivityIndicator,
@@ -159,6 +160,7 @@ export function MyScreen({
           )}
         </View>
       )}
+      <LegalLinks style={styles.legal} />
     </FlowPage>
   );
 }
@@ -186,5 +188,6 @@ const styles = StyleSheet.create({
   excerpt: { ...type.caption, color: t.muted, marginTop: 20 },
   meta: { ...type.caption, color: t.muted, marginTop: 12 },
   more: { marginTop: 20 },
+  legal: { marginTop: "auto", paddingTop: 8 },
   barSpace: { height: 92 },
 });
