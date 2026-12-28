@@ -2,7 +2,7 @@
 
 ## 메타버스 입구 — 2026-12-28
 
-- 피드 헤더에 메타버스 "스물세 시" 입구를 만들었습니다(`feat/play-entry`, 미푸시, [스토리 피드](../specs/story-feed.md)). 환경변수를 등록하기 전에는 보이지 않습니다.
+- 피드 헤더에 메타버스 "스물세 시" 입구를 만들었습니다(`feat/play-entry`, 검토 요청, [스토리 피드](../specs/story-feed.md)). 환경변수를 등록하기 전에는 보이지 않습니다.
 - 다음 작업: 백엔드 PR #40의 토큰 전달 방식 확정 → `play.x23hash.blog` 공개 → GitHub Actions 변수와 EAS 환경변수 `EXPO_PUBLIC_PLAY_URL` 등록 → 실제 로그인과 iOS·Android 확인.
 
 ## 서버 v0.2 반영 확인 — 2026-12-06
