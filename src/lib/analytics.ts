@@ -1,11 +1,9 @@
-import { Platform } from "react-native";
-
 // 웹 방문·행동 측정(Google Analytics 4). 이벤트 이름은 이벤트 정의 문서(텍소노미 v0.2)를 따르되,
 // GA4가 점을 받지 않아 밑줄로 바꿉니다(feed.share_click → feed_share_click).
-// 측정 ID(EXPO_PUBLIC_GA_ID)가 없거나 앱이면 아무것도 보내지 않습니다.
+// 측정 ID(EXPO_PUBLIC_GA_ID)가 없으면 아무것도 보내지 않습니다. 앱은 analytics.native.ts를 씁니다.
 // 글 본문·계정 ID·토큰은 보내지 않습니다. 남긴 글의 ID도 작성자와 이어지므로 등록 이벤트에 넣지 않습니다.
 const id = process.env.EXPO_PUBLIC_GA_ID;
-const enabled = Platform.OS === "web" && Boolean(id);
+const enabled = Boolean(id);
 
 type Params = Record<string, string | number | boolean | undefined>;
 
