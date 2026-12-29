@@ -1,59 +1,23 @@
 // Cloudflare Pages Functions. 피드·글 상세·약관의 정적 HTML에 접속 시점의 글 내용을 넣습니다.
 // 앱 코드를 실행하지 않는 검색·광고 심사 봇도 사용자와 같은 글을 읽게 하기 위한 것입니다(2026-12-25).
 // 실행할 주소는 public/_routes.json에서 정합니다. 앱이 켜지면 src/app/_layout.tsx가 넣은 내용을 지웁니다.
-const api = "https://api-tomyx.rhkr8521.com/api/v1";
+import { homeTitle, pageTitle, storyTitle } from "../src/lib/page-title.ts";
+import {
+  adScript,
+  ApiFailure,
+  article,
+  escapeHtml,
+  footer,
+  isLong,
+  read,
+  site,
+  stamp,
+  type Post,
+} from "./_shared.ts";
+import { sitePage } from "./_site.ts";
 
-// 애드센스 스크립트는 글이 실제로 들어간 피드·글 상세에만 넣습니다(콘텐츠 없는 화면의 광고 코드 금지).
-const adScript =
-  '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7852686380701127" crossorigin="anonymous"></script>';
-
-type Post = { id: string; body: string; publishedAt: string };
 type Legal = { version: string; effectiveAt: string; body: string };
-type Content = { html: string; ads: boolean };
-
-const escapeHtml = (text: string) =>
-  text.replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        char
-      ]!,
-  );
-
-// 서버는 UTC로 돌아서 화면과 같은 한국 시각 표기로 바꿉니다("2026.11.26. 14:58").
-const stamp = (iso: string) =>
-  new Date(iso)
-    .toLocaleString("sv-SE", {
-      timeZone: "Asia/Seoul",
-      dateStyle: "short",
-      timeStyle: "short",
-    })
-    .replace(/^(\d+)-(\d+)-(\d+) /, "$1.$2.$3. ");
-
-const article = (post: Post, link: boolean) => {
-  const body = `<p>${escapeHtml(post.body)}</p>`;
-  return `<article><time datetime="${escapeHtml(post.publishedAt)}">${stamp(post.publishedAt)}</time>${
-    link ? `<a href="/stories/${encodeURIComponent(post.id)}">${body}</a>` : body
-  }</article>`;
-};
-
-class ApiFailure extends Error {
-  status: number;
-  constructor(status: number) {
-    super(`API ${status}`);
-    this.status = status;
-  }
-}
-
-async function read<T>(path: string): Promise<T> {
-  const response = await fetch(`${api}${path}`, {
-    signal: AbortSignal.timeout(3000),
-    // 접속마다 API를 부르지 않도록 성공 응답을 60초 재사용합니다. 내려간 글이 그만큼 더 보일 수 있습니다.
-    cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 60, "300-599": 0 } },
-  } as RequestInit);
-  if (!response.ok) throw new ApiFailure(response.status);
-  return ((await response.json()) as { result: T }).result;
-}
+type Content = { html: string; ads: boolean; title: string; path: string };
 
 // 주소에 맞는 내용을 만듭니다. 내용을 넣지 않는 주소는 null입니다.
 export async function contentFor(pathname: string): Promise<Content | null> {
@@ -62,16 +26,32 @@ export async function contentFor(pathname: string): Promise<Content | null> {
   if (!first) {
     const { items } = await read<{ items: Post[] }>("/posts");
     if (items.length === 0) return null;
-    return { html: items.map((post) => article(post, true)).join(""), ads: true };
+    return {
+      html: items.map((post) => article(post, true)).join(""),
+      ads: true,
+      title: homeTitle,
+      path: "/",
+    };
   }
   if (!id) return null;
   if (first === "stories") {
     const post = await read<Post>(`/posts/${encodeURIComponent(id)}`);
-    return { html: article(post, false), ads: true };
+    // 한두 줄짜리 글 하나뿐인 화면은 "가치가 낮은 콘텐츠"로 보일 수 있어 광고 스크립트를 넣지 않습니다(2026-12-29).
+    return {
+      html: article(post, false),
+      ads: isLong(post),
+      title: storyTitle(stamp(post.publishedAt)),
+      path: `/stories/${encodeURIComponent(post.id)}`,
+    };
   }
   if (first === "legal" && (id === "terms" || id === "privacy")) {
     const legal = await read<Legal>(`/legal/documents/${id.toUpperCase()}`);
-    return { html: `<article><p>${escapeHtml(legal.body)}</p></article>`, ads: false };
+    return {
+      html: `<article><p>${escapeHtml(legal.body)}</p></article>`,
+      ads: false,
+      title: pageTitle(`/legal/${id}`),
+      path: `/legal/${id}`,
+    };
   }
   return null;
 }
@@ -81,12 +61,14 @@ const style = `#prerender{position:fixed;inset:0;z-index:1;overflow:auto;backgro
 #prerender p{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #prerender time,#prerender footer{font:12px/1.5 sans-serif;color:#B0A89A}
 #prerender a{color:inherit;text-decoration:none}`;
-const footer =
-  '<footer><a href="/legal/terms">이용약관</a> · <a href="/legal/privacy">개인정보 처리방침</a></footer>';
-
-export const inject = (page: string, { html, ads }: Content) =>
+export const inject = (page: string, { html, ads, title, path }: Content) =>
   page
-    .replace("</head>", () => `<style>${style}</style>${ads ? adScript : ""}</head>`)
+    .replace(/(<title[^>]*>)[^<]*/, (_, tag: string) => `${tag}${escapeHtml(title)}`)
+    .replace(
+      "</head>",
+      () =>
+        `<link rel="canonical" href="${site}${path}"/><style>${style}</style>${ads ? adScript : ""}</head>`,
+    )
     .replace(
       /<body[^>]*>/,
       (body) => `${body}<div id="prerender"><main>${html}</main>${footer}</div>`,
@@ -100,13 +82,16 @@ export async function onRequest({
   next: (request?: Request) => Promise<Response>;
 }): Promise<Response> {
   if (request.method !== "GET") return next();
+  const { pathname } = new URL(request.url);
+  const made = await sitePage(pathname);
+  if (made) return made;
   // 내용이 매번 달라지므로 정적 파일 기준의 304 응답을 받지 않게 조건부 헤더를 뺍니다.
   const plain = new Request(request);
   plain.headers.delete("If-None-Match");
   plain.headers.delete("If-Modified-Since");
   const [page, content] = await Promise.all([
     next(plain),
-    contentFor(new URL(request.url).pathname).catch((cause: unknown) => cause),
+    contentFor(pathname).catch((cause: unknown) => cause),
   ]);
   if (page.status !== 200 || !page.headers.get("Content-Type")?.includes("text/html"))
     return page;

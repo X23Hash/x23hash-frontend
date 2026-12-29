@@ -4,6 +4,7 @@ import { mergeGuestHidden } from "@/features/posts/api";
 import { WritingSessionProvider } from "@/features/writing/writing-session";
 import "@/global.css";
 import { trackPage } from "@/lib/analytics";
+import { pageTitle } from "@/lib/page-title";
 import "@/lib/register-device-store";
 import { tokens } from "@/theme/tokens";
 import { useFonts } from "expo-font";
@@ -59,7 +60,7 @@ export default function RootLayout() {
           iOS에서는 Head가 Handoff로 동작해 origin 설정이 없다는 경고 창을 띄우므로 웹에서만 씁니다(2026-12-10). */}
       {Platform.OS === "web" && (
         <Head>
-          <title>X23#</title>
+          <title>{pageTitle(pathname)}</title>
         </Head>
       )}
       <TopInsetFloor>
