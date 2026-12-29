@@ -4,9 +4,9 @@
 
 - 유형: 화면·기능·사용자 흐름
 - 명세 상태: 초안. 전달 자료의 동작을 반영했으며 카카오 인증·세션 방식은 2026-10-28 기록으로 확정했습니다.
-- 구현 상태: 카카오 로그인(웹·앱)·토큰 재발급·로그아웃·네이티브 영구 세션(expo-secure-store)·필수 동의 서버 저장(약관 버전)·약관 문서 조회·설정 조회·탈퇴(멱등 operationId) 연동 완료. Apple·Google 로그인은 미착수
+- 구현 상태: 카카오 로그인(웹·앱)·토큰 재발급·로그아웃·네이티브 영구 세션(expo-secure-store)·필수 동의 서버 저장(약관 버전)·약관 문서 조회·설정 조회·탈퇴(멱등 operationId) 연동 완료. Apple·Google 로그인은 앱·웹 코드만 준비했고 서버·콘솔 설정 전이라 버튼이 잠겨 있습니다(2026-12-28 기록)
 - 검증 상태: 카카오 로그인 왕복(웹·iOS·Android, 2026-10-30)과 서버 동의 저장→토큰 재발급→보호 기능 사용(iOS, 2026-11-07) 확인. 탈퇴는 UI·재시도 규칙만 구현(실계정 삭제 미실행)
-- 갱신일: 2026-11-25
+- 갱신일: 2026-12-28
 - 입력 자료: Desktop `ToMyX/1. 개발명세`의 08.01–08.07, 09.01–09.06, `2. 디자인 가이드`의 08–09, `0. 정책`의 00–06. 개발명세는 `구현 기준 v1 · 2026.10.20`입니다. 파일별 출처는 [제품 명세 개요](product-overview.md)에서 관리합니다.
 - 적용 근거: 자료가 명시한 UI·실행 조건·예외·복귀를 기준으로 정리했습니다. 자료 안의 출시 1차 기본값과 과거 합의·실제 구현 완료를 구분합니다.
 - 관련 정책: [서비스 규칙](../policy/service-rules.md), [운영·출시 조건](../policy/launch-operations.md)
@@ -196,7 +196,7 @@
 - 동의 직후 세션 초기화 버그 수정(2026-10-30): 동의 화면의 이탈 취소 effect가 `cancelPending`을 의존성으로 가져, 동의로 상태가 바뀔 때마다 이전 렌더의 클로저가 cleanup으로 실행돼 방금 로그인한 세션을 `reset()`으로 지우고 로그인 시트로 되돌렸습니다(첫 동의를 거치는 모든 신규 로그인에서 재현, 사용자 보고). 언마운트 시에만 취소하고 동의·취소로 끝난 경우는 건너뛰도록 수정했습니다. iOS 시뮬레이터에서 로그인→동의→글쓰기 복귀, 강제 종료→재시작→세션 복원(로그인 라우트 즉시 통과)을 확인했습니다. 앱 시작 시 refresh 회전(`POST /token/refresh`)으로 복원하고 실패하면 게스트로 시작합니다. 사용한 refresh 토큰은 재사용되지 않으므로 회전 결과를 항상 저장합니다.
 - 로그아웃(09.04)·동의 전 이탈: `POST /logout`으로 토큰 계열을 폐기(실패해도 로컬 정리 유지)하고 게스트로 돌아갑니다.
 - 08.04 진행 중·08.05 실패 상태를 로그인 시트에 구현했습니다. Apple·Google은 공급자 설정 전 비활성입니다.
-- 클라이언트 키: `EXPO_PUBLIC_KAKAO_CLIENT_ID`(REST API 키, 공개 식별자). 로컬 `.env.local`, EAS preview·production 환경, GitHub Actions 변수(웹 빌드)에 등록했습니다. redirect URI 기본값은 `현재 origin + /login`이며 `EXPO_PUBLIC_KAKAO_REDIRECT_URI`로 재정의할 수 있습니다.
+- 클라이언트 키: `EXPO_PUBLIC_KAKAO_CLIENT_ID`(REST API 키, 공개 식별자). 로컬 `.env.local`, EAS preview·production 환경, GitHub Actions 변수(웹 빌드)에 등록했습니다. redirect URI는 `현재 origin + /login`입니다(쓰지 않던 재정의 변수 `EXPO_PUBLIC_KAKAO_REDIRECT_URI`는 2026-12-28에 없앴습니다).
 - 카카오 콘솔 Redirect URI 등록 필요 목록(서버 담당자 전달): `http://localhost:8081/login`, `https://to-my-x--develop.expo.app/login`, `https://to-my-x.expo.app/login`. 미등록 주소에서는 카카오가 로그인 후 인가 단계에서 KOE006으로 거부합니다. 2026-10-28 로컬 확인에서 KOE006이 재현돼 세 주소 모두 등록 대기 상태입니다.
 - 앱(네이티브) 로그인(2026-10-28): `@react-native-kakao/core`·`user` v2.4를 추가하고 config plugin에 네이티브 앱 키를 설정했습니다. 네이티브의 카카오 버튼은 SDK `login({ nonce })`로 ID 토큰을 받아 `POST /login/kakao`로 교환하며, 이후 동의·복귀·토큰 보존은 웹과 동일합니다. 사용자가 로그인 창을 닫으면 실패가 아닌 취소로 처리합니다. 네이티브 모듈 추가라 다음 main 머지는 OTA가 아닌 새 바이너리 빌드로 배포됩니다. iOS 시뮬레이터에서 SDK 초기화 → 카카오 인증 세션 → 실계정 로그인까지 확인했으나 서버가 AUTH4012로 거부합니다(2026-10-28). 네이티브 SDK의 ID 토큰은 aud가 네이티브 앱 키라서, 서버의 ID 토큰 검증 허용 audience에 네이티브 앱 키 추가를 요청한 상태입니다. 서버 반영 후 클라이언트 변경 없이 동작합니다. Android 실행은 확인 대기입니다.
 - 서버 audience 반영 확인(2026-10-30): iOS 시뮬레이터에서 카카오 간편로그인 → ID 토큰 교환 → 동의(08.06) → 로그인 완료까지 실서버 왕복을 확인했습니다. Android 실기기(Play 내부 테스트)는 Play 앱 서명 키 해시 등록 후 사용자가 로그인 성공을 확인했습니다(2026-10-30). 이로써 카카오 로그인은 웹·iOS·Android 모두 실서버 동작을 확인했습니다. 원인 추적을 위해 실패 시트(08.05)에 에러 메시지를 표시하는 디버그 표시를 추가했으며, mock 로그인과 같은 조건(`__DEV__` 또는 `EXPO_PUBLIC_MOCK_AUTH=1`)에서만 보여 production 번들에는 포함되지 않습니다. 개발 환경에서는 ID 토큰의 iss·aud·nonce 일치 여부만 로그로 남기고 토큰 본문은 기록하지 않습니다.
@@ -223,7 +223,7 @@
 
 [서비스 이름 변경](rebrand-x23hash.md)으로 식별자와 주소가 바뀌었습니다. 위 2026-10-28·10-30 기록의 옛 값은 이력으로 남기고, 현재 값은 아래를 따릅니다.
 
-- 저장 키: `x23hash.auth.v1`, `x23hash.kakao.state`. 웹은 주소가 바뀌어 저장소가 비고 앱은 새로 설치되므로 옛 키의 값은 옮기지 않습니다. 기존 사용자는 한 번 다시 로그인합니다.
+- 저장 키: `x23hash.auth.v1`, `x23hash.kakao.state`(2026-12-28부터 공급자 공용 `x23hash.oauth.state`). 웹은 주소가 바뀌어 저장소가 비고 앱은 새로 설치되므로 옛 키의 값은 옮기지 않습니다. 기존 사용자는 한 번 다시 로그인합니다.
 - 카카오 Redirect URI: `https://x23hash.blog/login`·`https://www.x23hash.blog/login`(프로덕션 도메인, 2026-12-09 사용자가 콘솔에 추가. 서버는 따로 검사하지 않고 카카오에 맡깁니다), `https://x23hash.pages.dev/login`(Pages 기본 주소), `https://develop.x23hash.pages.dev/login`(develop 미리보기), `http://localhost:8081/login`. 카카오는 로그인을 마친 뒤 주소를 검사하므로 등록 여부는 실제 웹 로그인으로만 확인됩니다.
 - 서버 CORS 허용 Origin: `https://x23hash.blog`·`https://www.x23hash.blog`(2026-12-09 서버 반영, preflight 200 확인), `https://x23hash.pages.dev`(2026-12-09 조회 시 200), `https://develop.x23hash.pages.dev`. 2026-11-18 조회 시 `https://x23hash.pages.dev`의 preflight가 403으로 거부돼 서버 반영 대기 중입니다.
 - 카카오 네이티브 앱 키는 기존 기본 키를 그대로 쓰고, 키에 등록된 Android 패키지를 `com.x23hash.android`, iOS 번들 ID를 `com.x23hash.ios`로 교체합니다(키 하나에 패키지 1개만 등록 가능). 교체하면 옛 식별자 앱의 카카오 로그인이 막히므로 새 식별자 빌드를 테스트하는 시점에 교체합니다.
@@ -242,3 +242,59 @@
 - 로그아웃 확인(08.04): 시트 문구와 버튼을 시안으로 바꿨습니다("다시 로그인하면 남긴 마음을 다시 볼 수 있어요.").
 - 탈퇴(08.05·08.06, `DeleteAccountScreen.tsx`): 안내 카드 + 원형 확인 체크 + 하단 `계속 사용하기`(주 버튼)·`탈퇴하기`(위험색, 체크 전 비활성)입니다. 처리 중에는 같은 화면에서 버튼만 잠급니다. 완료 화면은 "탈퇴했어요." + `처음으로`입니다.
 - 검증: lint·타입 검사·단위 테스트 26개 통과. 웹 375×812에서 로그인 전체 화면·공감 시트, mock 로그인 → 약관 동의 시트 → 복귀, 설정, 로그아웃 시트, 이용약관 문서(실서버 문서), 탈퇴 안내 → 완료 → 처음으로를 시안과 대조했습니다(제목·카드·버튼·시트 위치 일치). 탈퇴는 mock 세션에서 서버 응답을 대신 돌려 확인했고 실계정 탈퇴는 실행하지 않았습니다. iOS 시뮬레이터에서 로그인 전체 화면, 약관 동의 시트, 설정을 확인했습니다. 카카오 실로그인 왕복(시트 → 카카오 → 약관 → 복귀), 글쓰기 시트, Android는 이번에 다시 확인하지 않았습니다.
+
+## Apple·Google 로그인 준비 — 2026-12-28
+
+사용자 결정(2026-12-28): Apple·Google 로그인을 모두 붙입니다. 서버 작업 전이라 프론트에서 할 수 있는 부분을 먼저 준비했습니다. 클라이언트 ID를 넣기 전에는 두 버튼이 지금처럼 흐리게 잠겨 있어 사용자가 보는 동작은 같습니다.
+
+### 프론트 구성
+
+- 웹(`web-oauth.ts`): 세 공급자 모두 공급자 페이지로 갔다가 `/login`으로 돌아오는 인가 코드 방식입니다. 어느 공급자였는지는 `state`에 담습니다. Apple은 이름·이메일을 요청하면 결과를 POST로만 돌려줘 정적 웹에서 받을 수 없으므로 요청하지 않습니다.
+- 앱(`native-login.ts`): Apple은 `expo-apple-authentication`, Google은 Android에서 `@react-native-google-signin/google-signin`, iOS에서 `expo-auth-session`(시스템 로그인 창, PKCE)으로 ID 토큰을 받습니다. Google은 매번 계정을 고르게 합니다.
+- Android의 Apple(`apple-web-login.ts`): 처음에는 빼기로 했다가 넣기로 바꿨습니다(사용자 결정 2026-12-28). Apple이 Android SDK를 제공하지 않아 브라우저에서 로그인하고, Apple이 돌려준 결과를 `https://x23hash.blog/login/app`(`functions/login/app.ts`)이 `x23hash://apple-login`으로 앱에 넘깁니다. 자동 이동이 막히면 그 페이지의 "X23# 앱으로 돌아가기" 버튼을 누릅니다. 이 주소는 화면이 아니므로 `+native-intent.ts`가 라우터로 가지 않게 막습니다. 웹이 main에 배포돼 있어야 동작합니다.
+- 버튼 앞에 각 공급자 로고를 넣었습니다. 시안에는 자리만 있습니다.
+- iOS에서 Google SDK를 쓰지 않는 이유: Expo가 이 라이브러리를 정적으로 묶으면 Firebase와 함께 쓰는 `GULUserDefaults`를 찾지 못하고, 동적으로 되돌리면 React Native가 생성한 코드(`NativeGoogleSigninSpecJSI`)를 찾지 못해 양쪽 모두 링크가 실패합니다. `package.json`의 `expo.autolinking.ios.exclude`로 iOS에서만 뺐습니다.
+- Google 라이브러리의 무료판은 Android에서 구글이 사용 중단을 예고한 옛 방식을 씁니다. 지금은 동작하며, 막히면 Credential Manager를 쓰는 라이브러리로 바꿉니다.
+- 앱의 카카오 로그인에서 `login_complete`·`signup_complete`·`login_fail`이 GA로 나가지 않던 것도 고쳤습니다.
+
+### 서버에 필요한 것 (제안, 서버 확인 전)
+
+응답은 카카오 로그인과 같은 형식(`LoginResult`)을 씁니다.
+
+| 주소 | 본문 | 서버가 확인할 값 |
+| --- | --- | --- |
+| `POST /api/v1/auth/login/google` | `idToken`, `nonce`(iOS만) | 발급 대상(`aud`)이 Google 웹 클라이언트 ID(Android 앱) 또는 iOS 클라이언트 ID(iOS 앱). `nonce`가 오면(iOS) 토큰과 같은지 |
+| `POST /api/v1/auth/login/google/code` | `code`, `redirectUri` | 웹 클라이언트 ID와 비밀값으로 교환 |
+| `POST /api/v1/auth/login/apple` | `idToken`, `nonce`, `authorizationCode` | `aud`가 `com.x23hash.ios`, 토큰의 `nonce`가 본문과 같음 |
+| `POST /api/v1/auth/login/apple/code` | `code`, `redirectUri`, `nonce`(Android 앱만) | `aud`가 Services ID `com.x23hash.web`. 토큰에 `nonce`가 있으면 본문의 `nonce`와 반드시 같아야 함(본문에 없어도 거절). `redirectUri`는 웹의 `/login`과 앱의 `https://x23hash.blog/login/app`을 허용 |
+
+- Apple 로그인을 쓰는 앱은 탈퇴할 때 Apple 연결도 끊어야 합니다(App Store 심사 조건). 서버가 `authorizationCode`로 받은 토큰을 보관했다가 탈퇴 때 폐기합니다.
+- 회원 구분은 이메일이 아니라 공급자와 `sub` 값으로 합니다. 같은 사람이 다른 공급자로 로그인하면 별도 회원입니다(계정 합치기는 정해진 바 없음).
+
+### 콘솔 설정과 켜는 순서
+
+1. Google Cloud(프로젝트 `x23hash`, 2026-12-28 완료): 로그인 창 정보(이름 `X23#`, 홈페이지·약관·개인정보 처리방침 주소)와 클라이언트 5개를 만들었습니다. 권한은 `openid`만 씁니다.
+   - 웹 `806165224179-3d8agmkgpqm754c87iumtjlhqfocc4e3.apps.googleusercontent.com`. 웹과 Android 앱 토큰의 `aud`입니다. 돌아올 주소는 `https://x23hash.blog/login`, `https://www.x23hash.blog/login`, `https://x23hash.pages.dev/login`, `https://develop.x23hash.pages.dev/login`, `http://localhost:8081/login`입니다.
+   - iOS `806165224179-iit2uc4u69fflol4eapn9kaj9nlg8q1n.apps.googleusercontent.com`(iOS 앱 토큰의 `aud`), Android `com.x23hash.android` 3개(Play 앱 서명 키, 업로드 키, 디버그 키의 SHA-1).
+   - **남은 일:** 게시 상태가 `테스트 중`이라 등록한 테스트 사용자만 로그인할 수 있습니다. 서버가 준비되면 "대상" 화면에서 앱을 게시합니다. 웹 클라이언트 비밀값은 서버 담당자에게 안전한 경로로 전달하고 저장소·채팅에 남기지 않습니다.
+2. Firebase 설정 파일(2026-12-28 완료): `google-services.json`·`GoogleService-Info.plist`를 새로 받아 교체했습니다. 클라이언트를 바꾸면 다시 받고, iOS 클라이언트 ID는 `google-login.ios.ts`도 함께 고칩니다.
+3. Apple Developer(2026-12-29 완료, X23# 팀 `R4PW5MSL4D` 소유자 계정):
+   - 앱 ID `com.x23hash.ios`에 Sign in with Apple을 켰습니다(기본 앱 ID).
+   - Services ID `com.x23hash.web`(웹·Android 토큰의 `aud`). 돌아올 주소는 `https://x23hash.blog/login`, `https://www.x23hash.blog/login`, `https://x23hash.pages.dev/login`, `https://develop.x23hash.pages.dev/login`, `https://x23hash.blog/login/app`입니다. Apple 로그인 화면에는 이름이 `X23Hash`로 나옵니다(Apple이 이 칸에 `#`을 받지 않음).
+   - 서버용 키 `X23Hash Sign in with Apple`(키 ID `CXK785SXUA`). 키 파일은 한 번만 받을 수 있습니다. 사용자가 받아 서버 담당자에게 안전한 경로로 전달하고 저장소·채팅에 남기지 않습니다. 같은 팀에 있는 다른 키는 다른 앱 것이므로 쓰지 않습니다.
+   - Apple은 `localhost`를 받지 않아 웹은 배포된 주소에서만 확인할 수 있습니다.
+4. 서버 배포 후 `EXPO_PUBLIC_GOOGLE_CLIENT_ID`(웹 클라이언트 ID)와 `EXPO_PUBLIC_APPLE_CLIENT_ID`(`com.x23hash.web`)를 EAS 환경과 GitHub Actions 변수에 넣으면 버튼이 켜집니다. 둘 다 공개 식별자이며 비밀값은 서버에만 둡니다.
+
+### 검증 (2026-12-28)
+
+- 타입 검사·lint·단위 테스트 33개 통과. iOS·Android 로컬 릴리스 빌드 성공.
+- 등록한 웹 주소와 iOS 앱 주소는 Google 로그인 화면으로 가고, 등록하지 않은 주소는 거절됩니다.
+- Android 에뮬레이터: Google을 누르면 계정 추가 창이 열리며 닫으면 로그인 화면으로 돌아옵니다(기기에 Google 계정이 없어 계정 선택은 미확인).
+- iOS 시뮬레이터: Google을 누르면 `X23#` 이름과 약관 링크가 있는 로그인 화면이 열리고, 닫으면 로그인 화면으로 돌아옵니다. Apple은 "Apple 계정에 로그인" 안내까지 뜹니다(시뮬레이터에 계정이 없음).
+- Android의 Apple 왕복(에뮬레이터, Apple 대신 로컬 가짜 페이지와 로컬 Cloudflare Pages 환경): 로그인하면 자동으로 앱에 돌아와 서버로 코드를 보내고(API가 없어 실패 화면), 취소하면 로그인 화면으로 돌아옵니다. 브라우저를 그냥 닫거나, 요청하지 않은 복귀 주소로 앱을 열어도 로그인 화면만 보입니다.
+- 미확인: 세 플랫폼의 실제 로그인·가입, 실제 Apple 페이지에서의 Android 복귀, EAS 서명 빌드.
+
+### Apple 설정 확인 (2026-12-29)
+
+- 등록한 주소 5개로 열면 Apple 로그인 화면이 나오고, 등록하지 않은 주소는 `Invalid web redirect url`로 거절됩니다. 등록 직후 잠깐은 `Invalid client`가 나왔습니다.
+- `expo-apple-authentication`은 설치만 해도 iOS 앱에 Sign in with Apple 권한을 넣습니다. 앱 ID 권한을 바꾸면 기존 프로비저닝 프로필이 무효가 되므로 EAS에서 새로 만들었습니다(`9DHCZWJ2KC`, 활성, Sign in with Apple 포함). 배포 인증서는 그대로입니다. 새 프로필로 한 EAS 빌드는 아직 없습니다.

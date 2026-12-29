@@ -12,7 +12,12 @@
           "package_name": "com.x23hash.android"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "806165224179-3d8agmkgpqm754c87iumtjlhqfocc4e3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCMAHSc46tHRxYChnnCuX3Q1iytsQDE8ZI"
@@ -20,7 +25,20 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "806165224179-3d8agmkgpqm754c87iumtjlhqfocc4e3.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "806165224179-iit2uc4u69fflol4eapn9kaj9nlg8q1n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.x23hash.ios",
+                "app_store_id": "6836202739"
+              }
+            }
+          ]
         }
       }
     }
