@@ -9,6 +9,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   FlatList,
   Platform,
   Pressable,
@@ -89,9 +90,9 @@ export function FeedScreen({
   const watch = (index: number) => {
     clearTimeout(reading1s.current);
     const story = feed.items[index];
-    if (Platform.OS !== "web" || !story || seen.current.has(story.id)) return;
+    if (!story || seen.current.has(story.id)) return;
     reading1s.current = setTimeout(() => {
-      if (!focused.current || document.hidden) return;
+      if (!focused.current || AppState.currentState !== "active") return;
       seen.current.add(story.id);
       track("feed_story_impression", {
         post_id: story.id,

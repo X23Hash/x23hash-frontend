@@ -4,12 +4,18 @@
   "version": "1.0.0",
   "dependencies": {
     "@expo/ui": "~57.0.23",
+    "@react-native-firebase/analytics": "^27.2.0",
+    "@react-native-firebase/app": "^27.2.0",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@react-native-kakao/core": "^2.4.11",
     "@react-native-kakao/user": "^2.4.11",
     "expo": "~57.0.28",
+    "expo-apple-authentication": "~57.0.2",
     "expo-audio": "~57.0.5",
+    "expo-auth-session": "~57.0.17",
     "expo-build-properties": "~57.0.22",
-    "expo-constants": "~57.0.21",
+    "expo-constants": "~57.0.25",
+    "expo-crypto": "~57.0.4",
     "expo-dev-client": "~57.0.20",
     "expo-device": "~57.0.2",
     "expo-file-system": "~57.0.7",
@@ -55,5 +61,14 @@
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web && cp dist/+not-found.html dist/404.html"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": [
+          "@react-native-google-signin/google-signin"
+        ]
+      }
+    }
+  }
 }

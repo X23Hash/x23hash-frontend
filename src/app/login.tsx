@@ -1,26 +1,29 @@
 import { useSession } from "@/features/auth/auth-session";
 import {
-  buildKakaoAuthorizeUrl,
-  consumeKakaoState,
-  kakaoRedirectUri,
-  kakaoWebReady,
-} from "@/features/auth/kakao";
-import {
-  isKakaoCancel,
-  kakaoNativeLogin,
-  kakaoNativeReady,
-} from "@/features/auth/kakao-native";
+  loginWithCode,
+  type Provider,
+} from "@/features/auth/api/auth-api";
 import { LoginScreen, type LoginPhase } from "@/features/auth/LoginScreen";
+import {
+  isLoginCancel,
+  nativeLogin,
+  nativeReady,
+} from "@/features/auth/native-login";
 import { resolveReturn } from "@/features/auth/return-target";
+import {
+  buildAuthorizeUrl,
+  consumeState,
+  redirectUri,
+  webReady,
+} from "@/features/auth/web-oauth";
 import { track } from "@/lib/analytics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 
-// 카카오 인가 콜백(code·state)도 이 라우트로 돌아옵니다. state의 next 키로 원래 화면에 복귀합니다.
+// 웹 로그인의 인가 콜백(code·state)도 이 라우트로 돌아옵니다. state의 next 키로 원래 화면에 복귀합니다.
 export default function LoginRoute() {
-  const { status, loginWithKakaoCode, loginWithKakaoIdToken, mockLogin } =
-    useSession();
+  const { status, login, mockLogin } = useSession();
   const { next, code, state, error } = useLocalSearchParams<{
     next?: string;
     code?: string;
@@ -32,22 +35,29 @@ export default function LoginRoute() {
   );
   const [failDetail, setFailDetail] = useState<string>();
   const [returnKey, setReturnKey] = useState<string | undefined>(next);
+  // 실패 화면의 "다시 시도하기"가 방금 고른 공급자로 다시 보내도록 기억합니다.
+  const [provider, setProvider] = useState<Provider>("kakao");
   const exchanged = useRef(false);
   useEffect(() => {
-    if (!code || exchanged.current) return;
+    if ((!code && !error) || exchanged.current) return;
     exchanged.current = true;
+    const check = consumeState(state);
     (async () => {
-      const check = consumeKakaoState(state);
-      if (check.next) setReturnKey(check.next);
-      if (!check.valid) throw new Error("state mismatch");
-      await loginWithKakaoCode(code, kakaoRedirectUri());
+      if (check) setProvider(check.provider);
+      if (check?.next) setReturnKey(check.next);
+      if (!code) return;
+      if (!check) throw new Error("state mismatch");
+      await login(
+        check.provider,
+        loginWithCode(check.provider, { code, redirectUri: redirectUri() }),
+      );
     })().catch((error) => {
-      track("login_fail", { provider: "kakao" });
+      track("login_fail", { provider: check?.provider });
       setFailDetail(error instanceof Error ? error.message : String(error));
       setPhase("failed");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, state]);
+  }, [code, error, state]);
   if (status === "ready") return <Redirect href={resolveReturn(returnKey)} />;
   if (status === "pending-consent")
     return (
@@ -58,25 +68,26 @@ export default function LoginRoute() {
         }}
       />
     );
-  // 웹은 인가 코드 리다이렉트, 네이티브는 카카오 SDK의 ID 토큰으로 로그인합니다.
-  const toKakao = () => {
+  // 웹은 인가 코드 리다이렉트, 앱은 native-login.ts의 공급자별 방식으로 로그인합니다.
+  const start = (provider: Provider) => {
+    setProvider(provider);
     track("login_provider_click", {
-      provider: "kakao",
+      provider,
       entry_point: returnKey ?? "write",
     });
     if (Platform.OS === "web") {
       const web = globalThis as { location?: { href: string } };
-      if (web.location) web.location.href = buildKakaoAuthorizeUrl(returnKey);
+      if (web.location) web.location.href = buildAuthorizeUrl(provider, returnKey);
       return;
     }
     setPhase("busy");
-    kakaoNativeLogin()
-      .then(({ idToken, nonce }) => loginWithKakaoIdToken(idToken, nonce))
-      .catch((error) => {
+    login(provider, nativeLogin(provider)).catch((error) => {
+        const canceled = isLoginCancel(error);
+        if (!canceled) track("login_fail", { provider });
         // 개발 환경에서 실패 지점(SDK·토큰·서버 교환)을 구분하기 위한 로그입니다.
-        if (__DEV__) console.warn("[kakao app login]", error);
+        if (__DEV__) console.warn(`[${provider} app login]`, error);
         setFailDetail(error instanceof Error ? error.message : String(error));
-        setPhase(isKakaoCancel(error) ? "idle" : "failed");
+        setPhase(canceled ? "idle" : "failed");
       });
   };
   return (
@@ -91,8 +102,9 @@ export default function LoginRoute() {
       }
       phase={phase}
       failDetail={failDetail}
-      kakaoEnabled={Platform.OS === "web" ? kakaoWebReady() : kakaoNativeReady()}
-      onKakao={toKakao}
+      isReady={Platform.OS === "web" ? webReady : nativeReady}
+      onLogin={start}
+      onRetry={() => start(provider)}
       onCancel={() =>
         router.canGoBack() ? router.back() : router.replace("/")
       }

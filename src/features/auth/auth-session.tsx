@@ -10,11 +10,10 @@ import {
   type PropsWithChildren,
 } from "react";
 import {
-  loginWithKakaoCode as loginWithKakaoCodeApi,
-  loginWithKakaoIdToken as loginWithKakaoIdTokenApi,
   logoutServer,
   refreshTokens,
   type LoginResult,
+  type Provider,
 } from "./api/auth-api";
 import { postConsents } from "./api/legal-api";
 import { clearSession, loadSession, saveSession } from "./session-store";
@@ -36,8 +35,8 @@ export const mockAuthEnabled =
 type Session = {
   status: SessionStatus;
   memberId: number | null;
-  loginWithKakaoCode: (code: string, redirectUri: string) => Promise<void>;
-  loginWithKakaoIdToken: (idToken: string, nonce?: string) => Promise<void>;
+  // 공급자 로그인 요청의 결과를 받아 세션을 시작합니다.
+  login: (provider: Provider, request: Promise<LoginResult>) => Promise<void>;
   mockLogin: () => void;
   // 필수 동의 저장(서버) 후 토큰을 재발급해 보호 기능 권한을 받습니다.
   agree: (termsVersion: string, privacyVersion: string) => Promise<void>;
@@ -72,7 +71,7 @@ export function AuthProvider({
   });
   const memberRef = useRef<number | null>(null);
   const mock = useRef(false);
-  const newMember = useRef(false);
+  const newMember = useRef<Provider | null>(null);
   const authenticatedRef = useRef(onAuthenticated);
   useEffect(() => {
     authenticatedRef.current = onAuthenticated;
@@ -184,23 +183,13 @@ export function AuthProvider({
     if (!needsConsent) authenticatedRef.current?.();
   }, []);
 
-  const loginWithKakaoCode = useCallback(
-    async (code: string, redirectUri: string) => {
-      const result = await loginWithKakaoCodeApi(code, redirectUri);
-      track("login_complete", {
-        provider: "kakao",
-        is_new_user: result.newMember,
-      });
+  const login = useCallback(
+    async (provider: Provider, request: Promise<LoginResult>) => {
+      const result = await request;
+      track("login_complete", { provider, is_new_user: result.newMember });
       // 새 회원은 필수 동의까지 마쳐야 가입 완료로 셉니다.
-      newMember.current = result.newMember;
+      newMember.current = result.newMember ? provider : null;
       apply(result);
-    },
-    [apply],
-  );
-
-  const loginWithKakaoIdToken = useCallback(
-    async (idToken: string, nonce?: string) => {
-      apply(await loginWithKakaoIdTokenApi(idToken, nonce));
     },
     [apply],
   );
@@ -217,8 +206,9 @@ export function AuthProvider({
       const renewed = await refreshAccessToken();
       if (!renewed) throw new Error("token refresh failed after consent");
       setStatus("ready");
-      if (newMember.current) track("signup_complete", { provider: "kakao" });
-      newMember.current = false;
+      if (newMember.current)
+        track("signup_complete", { provider: newMember.current });
+      newMember.current = null;
       authenticatedRef.current?.();
     },
     [refreshAccessToken],
@@ -229,8 +219,7 @@ export function AuthProvider({
       value={{
         status,
         memberId,
-        loginWithKakaoCode,
-        loginWithKakaoIdToken,
+        login,
         mockLogin: () => {
           if (!mockAuthEnabled) return;
           mock.current = true;

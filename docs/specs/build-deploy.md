@@ -38,7 +38,7 @@
 - 원본: `.github/workflows/build-deploy.yml`, `eas.json`, `package.json`, `eslint.config.js`
 - GitHub Actions Linux runner·Node.js 24에서 npm 잠금 파일로 설치하고 Expo 기본 ESLint 설정과 타입 검사를 수행합니다. 네이티브 컴파일·서명은 EAS Build에서 수행합니다.
 - EAS는 `npx --yes eas-cli@latest`로 실행합니다. 네이티브 프로필의 EAS 환경은 development·production으로 명시했습니다.
-- 웹 export는 Actions 환경에서 수행합니다. 웹 전용 값은 `EXPO_PUBLIC_KAKAO_CLIENT_ID`와 `EXPO_PUBLIC_GA_ID`입니다. 메타버스 주소 `EXPO_PUBLIC_PLAY_URL`(예: `https://play.x23hash.blog/`)은 웹은 GitHub Actions 변수, 앱은 EAS 환경변수에 넣습니다. 비어 있으면 피드의 입구가 보이지 않으므로 메타버스 주소가 열린 뒤에 등록합니다. 추가 시 웹과 네이티브의 `EXPO_PUBLIC_*` 값이 같은 환경을 가리키도록 별도 설정합니다.
+- 웹 export는 Actions 환경에서 수행합니다. 웹 전용 값은 `EXPO_PUBLIC_KAKAO_CLIENT_ID`와 `EXPO_PUBLIC_GA_ID`입니다. `EXPO_PUBLIC_GOOGLE_CLIENT_ID`·`EXPO_PUBLIC_APPLE_CLIENT_ID`는 웹과 앱이 함께 쓰며 아직 비어 있습니다([계정 스펙](account-access.md)의 2026-12-28 기록). 메타버스 주소 `EXPO_PUBLIC_PLAY_URL`(예: `https://play.x23hash.blog/`)은 웹은 GitHub Actions 변수, 앱은 EAS 환경변수에 넣습니다. 비어 있으면 피드의 입구가 보이지 않으므로 메타버스 주소가 열린 뒤에 등록합니다. 추가 시 웹과 네이티브의 `EXPO_PUBLIC_*` 값이 같은 환경을 가리키도록 별도 설정합니다.
 - 웹 Actions 타임아웃은 20분입니다. 앱 스킬은 원격 Build·Submit 완료를 기다리며, 터미널 종료가 원격 작업도 취소한다고 가정하지 않습니다.
 - 기존 production의 원격 버전 autoIncrement를 유지합니다. iOS 앱 ID는 앱 등록 후 eas.json의 submit.production.ios.ascAppId에 확인된 값을 기록합니다.
 - iOS 스토어 빌드(production, 이를 잇는 testing)는 EAS 이미지 `macos-tahoe-26.6-xcode-27.2`(Xcode 27.2, iOS 27 SDK)를 씁니다(2026-12-09, App Store Connect의 iOS 27 SDK 경고에 따른 사용자 요청). 기본값 `auto`는 SDK 57에서 Xcode 26.6 이미지를 고릅니다. Xcode 27 이미지는 scene 생명주기가 필요하며 `app.json`의 `expo-build-properties`에서 `ios.enableSceneSupport`를 켜 두었습니다. `eas.json`은 fingerprint에 포함되므로 이 변경이 main에 들어가면 두 플랫폼 모두 새 빌드·제출이 됩니다. 로컬 Xcode 27.2로 시뮬레이터 개발 빌드는 동작했고, EAS 릴리스 빌드는 아직 확인 전입니다.
@@ -68,15 +68,26 @@ Settings → Secrets and variables → Actions에서 설정합니다. 비밀값�
 - 서버에서 글 넣기(2026-12-25, 기획 요청: view-source에 글이 보일 것): 정적 HTML은 본문이 비어 있어, Cloudflare Pages Functions(`functions/_middleware.ts`)가 접속 시점에 API에서 글을 받아 HTML에 넣습니다. `/`는 최신 글과 상세 링크, `/stories/{id}`는 글 본문, `/legal/terms`·`/legal/privacy`는 관리자에 등록된 문서입니다.
   - 앱이 켜지면 `src/app/_layout.tsx`가 넣어 둔 내용(`#prerender`)을 지우고 기존 화면을 그립니다. 봇에게만 다른 내용을 보이는 것이 아니라 같은 API의 같은 글입니다.
   - Expo의 서버 렌더링은 SDK 58부터 정식이라(57은 실험 기능) 쓰지 않았습니다. `web.output`은 `static` 그대로입니다.
+  - `functions/login/app.ts`는 Android 앱의 Apple 로그인 결과를 앱으로 넘기는 주소(`/login/app`)입니다([계정 스펙](account-access.md)의 "Apple·Google 로그인 준비").
   - 실행 주소는 `public/_routes.json`으로 한정합니다. 무료 요금제의 실행 한도를 이미지·스크립트 요청이 쓰지 않게 하기 위해서입니다.
   - API 성공 응답은 60초 재사용합니다. 삭제·중단된 글이 최대 그만큼 HTML에 더 보일 수 있습니다. 없는 글은 404, API 장애나 3초 초과는 원래 HTML을 그대로 보냅니다.
   - `wrangler pages deploy dist`가 저장소 루트의 `functions/`를 함께 올립니다. 개발 서버(`expo start`)에서는 실행되지 않으므로 `npm run build:web` 뒤 `npx wrangler@4 pages dev dist`로 확인합니다. 단위 테스트는 `scripts/prerender.test.mjs`(CI 포함)입니다.
 - 약관 짧은 주소: `/terms`·`/privacy`는 `/legal/terms`·`/legal/privacy`로 301 이동합니다. 원래 주소는 유지합니다(사용자 결정 2026-12-25).
-- 웹 방문 측정(2026-12-27, 사용자 요청): Google Analytics 4를 `src/lib/analytics.ts`에서 gtag.js로 붙입니다. 측정 ID는 공개 식별자이며 GitHub Actions 변수 `EXPO_PUBLIC_GA_ID`로 넣고, main 빌드에만 전달합니다. 값이 없거나 앱이면 아무것도 보내지 않습니다.
+- 웹 방문 측정(2026-12-27, 사용자 요청): Google Analytics 4를 `src/lib/analytics.ts`에서 gtag.js로 붙입니다. 측정 ID는 공개 식별자이며 GitHub Actions 변수 `EXPO_PUBLIC_GA_ID`로 넣고, main 빌드에만 전달합니다. 값이 없으면 아무것도 보내지 않습니다. 앱은 아래 "앱 방문 측정"을 따릅니다.
   - 이벤트 이름은 이벤트 정의 문서(텍소노미 v0.2)를 따르고, GA4가 점을 받지 않아 밑줄로 바꿉니다. 보내는 것: `page_view`, `feed_story_impression`(1초 이상, 접속 한 번에 글마다 1회), `feed_full_view_click`, `feed_reaction_click`, `reaction_complete`, `feed_share_click`, `share_link_copy`, `write_entry_click`, `post_create_complete`, `post_create_fail`, `login_provider_click`, `login_complete`, `login_fail`, `signup_complete`, `account_withdraw_complete`. 나머지 P1·P2 이벤트는 넣지 않았습니다.
   - 글 본문·계정 ID·토큰은 보내지 않습니다. 등록 이벤트에는 글 ID도 넣지 않습니다(익명 글과 작성자 브라우저가 이어지지 않게). 주소는 경로와 `utm_*`만 보내 카카오 로그인 콜백의 `code`·`state`가 나가지 않습니다.
   - 첫 `page_view`는 gtag의 `config`가, 화면 이동부터는 코드가 보냅니다. 새 GA 태그에는 구글이 태그 관리자 컨테이너와 자동 페이지뷰를 붙이므로, `send_page_view: false`로 끄고 직접 보내면 첫 화면이 두 번 집계됩니다.
   - GA 관리자 설정(2026-12-27 적용): 속성 `X23# (x23hash)`(571729879), 웹 스트림 `https://x23hash.blog`, 측정 ID `G-DX6DC7XMW6`, 태그 컨테이너 `GTM-PPL68CD4`. 화면 이동은 코드가 직접 보내므로 향상된 측정의 "브라우저 방문 기록 이벤트를 토대로 한 페이지 변경사항"을 껐습니다. 원치 않는 추천에 `kauth.kakao.com`·`accounts.kakao.com`을 넣고 게시했습니다. 화면에서 이메일·전화번호·이름·주소를 찾아내는 "사용자 제공 데이터 자동 감지"는 익명 서비스라 껐습니다(사용자 결정 2026-12-27). 태그 설정은 저장 후 "제출 → 게시"까지 해야 적용됩니다.
+- 앱 방문 측정(2026-12-28, 사용자 요청): Firebase 프로젝트 `x23hash`(번호 806165224179)를 위 GA 속성에 연결하고 Android(`com.x23hash.android`)·iOS(`com.x23hash.ios`) 앱을 등록했습니다. 코드는 `src/lib/analytics.native.ts`(`@react-native-firebase/analytics`)이며 이벤트 이름과 보내지 않는 정보는 웹과 같습니다. 화면 조회만 앱에서는 `screen_view`로 기록됩니다.
+  - 설정 파일 `google-services.json`·`GoogleService-Info.plist`는 저장소 루트에 둡니다. 안의 API 키는 앱에 그대로 담겨 배포되는 식별용 값입니다.
+  - 광고에 쓰지 않으므로 `firebase.json`에서 광고 ID·Android ID(SSAID)·광고 네트워크 등록·광고 동의 기본값을 끄고, `app.json`의 `blockedPermissions`로 라이브러리가 넣는 광고 ID 권한을 지웁니다. iOS는 `withoutAdIdSupport`로 IDFA 없는 제품을 씁니다. Play Console의 광고 ID "아니요" 답변과 맞춰야 하므로 함께 바꿉니다.
+  - 개발용 실행(`__DEV__`)에서는 수집을 끕니다. 테스트 배포 앱의 사용은 집계됩니다.
+  - `@react-native-firebase` 27은 iOS에서 Swift Package Manager만 지원해 `expo-build-properties`의 `ios.useFrameworks`가 `dynamic`이어야 합니다. 카카오 등 나머지 라이브러리는 Expo가 기존 정적 연결로 되돌립니다.
+  - 네이티브 구성이 바뀌므로 main에 반영하면 OTA가 아니라 두 플랫폼 새 빌드로 나갑니다.
+  - 앱은 100번째 글부터 지나간 글을 목록에서 덜어 내므로, 그 뒤 `feed_story_impression`의 `position`은 실제보다 작습니다.
+  - 로컬 Android 릴리스 빌드는 Gradle 기본 Metaspace 512MB로는 메모리 부족으로 실패합니다. `-Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=1024m"`을 붙입니다. EAS 빌드 서버는 기본값이 1GB입니다.
+- 스토어 등록정보(2026-12-28): 문구와 이미지 원본은 피그마 `x23#` 파일의 Store 페이지입니다. App Store 설명은 이모지를 받지 않아 소제목 앞 이모지만 `■`로 바꿨습니다. 약관이 만 14세 이상 가입이라 App Store 연령 등급은 계산값 13+ 대신 16+(한국 15+)로 올렸습니다. 카테고리는 라이프스타일(보조 소셜 네트워킹), 저작권은 약관의 운영자 이름입니다.
+  - App Store 개인정보 답변: 사용자 ID·사진·작성 글(앱 기능, 신원 연결), 제품 상호작용(분석·앱 기능, 신원 연결), 기기 ID·대략적인 위치(분석, 연결 안 함). 추적에는 쓰지 않습니다. 수집 항목이 바뀌면 함께 고칩니다.
 - 동적 라우트는 `public/_redirects`의 재작성 규칙으로 정적 파일에 연결합니다(`/stories/:id` → `stories/[id].html`, `/legal/:kind` → `legal/[kind].html`). 동적 라우트를 추가하면 이 파일에도 한 줄을 추가합니다.
 - `build:web`이 `+not-found.html`을 `404.html`로 복사합니다. 최상위 `404.html`이 없으면 Pages가 없는 주소에도 첫 화면을 200으로 내려줍니다.
 - 카카오 Redirect URI와 서버 CORS에는 프로덕션·develop 미리보기 주소를 모두 등록해야 합니다. 값은 [계정 스펙](account-access.md)의 2026-11-18 기록을 따릅니다.

@@ -20,18 +20,32 @@ export type TokenPair = {
   consentRequired?: boolean;
 };
 
-// 카카오 로그인(웹): 인가 코드와 인가 요청에 쓴 redirect URI를 보냅니다. scope=openid가 필요합니다.
-export const loginWithKakaoCode = (code: string, redirectUri: string) =>
-  api<LoginResult>("/api/v1/auth/login/kakao/code", {
+export type Provider = "apple" | "google" | "kakao";
+
+export type IdTokenLogin = {
+  idToken: string;
+  nonce?: string;
+  // Apple만 보냅니다. 탈퇴할 때 서버가 Apple 연결을 끊으려면 필요합니다.
+  authorizationCode?: string;
+};
+
+// 로그인(웹): 인가 코드와 인가 요청에 쓴 redirect URI를 보냅니다.
+// Apple·Google 주소는 카카오와 같은 모양으로 가정했습니다(서버 미구현, account-access.md 2026-12-28).
+// nonce는 Android의 Apple 로그인만 보냅니다.
+export const loginWithCode = (
+  provider: Provider,
+  login: { code: string; redirectUri: string; nonce?: string },
+) =>
+  api<LoginResult>(`/api/v1/auth/login/${provider}/code`, {
     method: "POST",
-    body: { code, redirectUri },
+    body: login,
   });
 
-// 카카오 로그인(앱): 카카오 네이티브 SDK로 받은 ID 토큰을 보냅니다.
-export const loginWithKakaoIdToken = (idToken: string, nonce?: string) =>
-  api<LoginResult>("/api/v1/auth/login/kakao", {
+// 로그인(앱): 공급자 네이티브 SDK로 받은 ID 토큰을 보냅니다.
+export const loginWithIdToken = (provider: Provider, login: IdTokenLogin) =>
+  api<LoginResult>(`/api/v1/auth/login/${provider}`, {
     method: "POST",
-    body: { idToken, nonce },
+    body: login,
   });
 
 // 리프레시 토큰을 회전해 새 토큰 쌍을 받습니다. 사용한 리프레시 토큰은 재사용할 수 없습니다.
