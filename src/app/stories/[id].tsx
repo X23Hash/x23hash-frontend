@@ -20,9 +20,12 @@ import {
 import { ApiError } from "@/lib/api";
 import { formatStamp } from "@/lib/format";
 import { randomId } from "@/lib/ids";
+import { storyTitle } from "@/lib/page-title";
 import { router, useLocalSearchParams } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
+import Head from "expo-router/head";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 
 // 05.03–05.07·05.11: 내 마음 상세와 수정·삭제 흐름. 한 라우트 안의 단계로 다룹니다.
 type Phase = "view" | "edit" | "edited" | "confirmDelete" | "deleted";
@@ -153,6 +156,11 @@ export default function StoryRoute() {
         />
       ) : (
         <>
+          {Platform.OS === "web" && post && mine !== "1" && (
+            <Head>
+              <title>{storyTitle(formatStamp(post.publishedAt))}</title>
+            </Head>
+          )}
           <StoryDetailScreen
             story={
               post && !unavailable

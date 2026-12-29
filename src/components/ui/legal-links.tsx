@@ -1,5 +1,5 @@
 import { tokens as t, type } from "@/theme/tokens";
-import { Link } from "expo-router";
+import { Link, type Href } from "expo-router";
 import {
   Platform,
   StyleSheet,
@@ -14,6 +14,11 @@ export function LegalLinks({ style }: { style?: StyleProp<ViewStyle> }) {
   if (Platform.OS !== "web") return null;
   return (
     <View style={[styles.row, style]}>
+      {/* 소개는 앱 화면이 아닌 서버 페이지(functions/_site.ts)라, 쓰던 화면을 두고 새 탭으로 엽니다. */}
+      <Link href={"/about" as Href} target="_blank" style={styles.link}>
+        서비스 소개
+      </Link>
+      <Text style={styles.link}>·</Text>
       <Link href="/legal/terms" style={styles.link}>
         이용약관
       </Link>
