@@ -2,7 +2,7 @@ import { initializeKakaoSDK } from "@react-native-kakao/core";
 import { login } from "@react-native-kakao/user";
 
 // 네이티브(iOS·Android) 카카오 로그인. SDK가 카카오톡 앱 또는 계정 로그인으로 ID 토큰을 발급합니다.
-// 웹 번들에는 kakao-native.web.ts 스텁이 대신 포함됩니다.
+// native-login.ts만 이 파일을 부르므로 웹 번들에는 들어가지 않습니다.
 const nativeAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
 let initialized = false;
 
@@ -43,7 +43,3 @@ export async function kakaoNativeLogin(): Promise<{
   }
   return { idToken: token.idToken, nonce };
 }
-
-// 사용자가 로그인 창을 닫은 경우는 실패가 아니라 취소로 처리합니다.
-export const isKakaoCancel = (error: unknown) =>
-  error instanceof Error && /cancel/i.test(error.message);

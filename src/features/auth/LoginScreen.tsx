@@ -4,7 +4,10 @@ import { LegalLinks } from "@/components/ui/legal-links";
 import { StatusPage, statusTop } from "@/components/ui/status-page";
 import { tokens as t, type } from "@/theme/tokens";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SvgXml } from "react-native-svg";
+import type { Provider } from "./api/auth-api";
 import { mockAuthEnabled } from "./auth-session";
+import { providerLogo } from "./provider-logos";
 
 export type LoginPhase = "idle" | "busy" | "failed";
 // 07.01 전체 화면(알림·MY·설정에서 진입) · 07.02 글쓰기 시트 · 07.03 공감·신고·차단 시트
@@ -15,21 +18,30 @@ const sheetTitles = {
   react: "공감을 남기려면\n로그인해 주세요.",
 } as const;
 
-// 07.01–07.05 로그인. 카카오만 실제 연동이고 Apple·Google은 공급자 설정 전이라 비활성입니다.
+// 순서: Apple → Google → 카카오.
+const providers: { id: Provider; label: string; ink?: string }[] = [
+  { id: "apple", label: "Apple로 계속하기" },
+  { id: "google", label: "Google로 계속하기", ink: t.text },
+  { id: "kakao", label: "카카오로 계속하기" },
+];
+
+// 07.01–07.05 로그인. 클라이언트 ID가 없는 공급자는 흐리게 잠급니다.
 export function LoginScreen({
   entry,
   phase,
   failDetail,
-  kakaoEnabled,
-  onKakao,
+  isReady,
+  onLogin,
+  onRetry,
   onCancel,
   onMockLogin,
 }: {
   entry: LoginEntry;
   phase: LoginPhase;
   failDetail?: string;
-  kakaoEnabled: boolean;
-  onKakao: () => void;
+  isReady: (provider: Provider) => boolean;
+  onLogin: (provider: Provider) => void;
+  onRetry: () => void;
   onCancel: () => void;
   onMockLogin: () => void;
 }) {
@@ -54,30 +66,20 @@ export function LoginScreen({
             : "연결을 확인하고 다시 시도해 주세요."
         }
       >
-        <Button
-          label="다시 시도하기"
-          disabled={!kakaoEnabled}
-          onPress={onKakao}
-        />
+        <Button label="다시 시도하기" onPress={onRetry} />
         <Button variant="secondary" label="나중에 할게요" onPress={onCancel} />
       </StatusPage>
     );
-  const providers = (
-    <>
-      {/* 순서: Apple → Google → 카카오 */}
-      <ProviderButton label="Apple로 계속하기" style={styles.apple} />
-      <ProviderButton
-        label="Google로 계속하기"
-        style={styles.google}
-        ink={t.text}
-      />
-      <ProviderButton
-        label="카카오로 계속하기"
-        style={styles.kakao}
-        onPress={kakaoEnabled ? onKakao : undefined}
-      />
-    </>
-  );
+  const buttons = providers.map(({ id, label, ink }) => (
+    <ProviderButton
+      key={id}
+      logo={providerLogo[id]}
+      label={label}
+      style={styles[id]}
+      ink={ink}
+      onPress={isReady(id) ? () => onLogin(id) : undefined}
+    />
+  ));
   const mock = mockAuthEnabled && (
     // 개발용 화면 연결. 실제 계정으로 로그인하지 않습니다.
     <Button
@@ -92,7 +94,7 @@ export function LoginScreen({
         top={statusTop.plain}
         title={"계속하려면\n로그인이 필요해요."}
       >
-        {providers}
+        {buttons}
         <Button variant="text" label="나중에 할게요" onPress={onCancel} />
         {mock}
       </StatusPage>
@@ -103,7 +105,7 @@ export function LoginScreen({
         {sheetTitles[entry]}
       </Text>
       <View style={styles.buttons}>
-        {providers}
+        {buttons}
         <Button variant="secondary" label="나중에 할게요" onPress={onCancel} />
         {mock}
         <LegalLinks />
@@ -113,11 +115,13 @@ export function LoginScreen({
 }
 
 function ProviderButton({
+  logo,
   label,
   style,
   ink = "#000000",
   onPress,
 }: {
+  logo: string;
   label: string;
   style: object;
   ink?: string;
@@ -135,6 +139,7 @@ function ProviderButton({
         (!onPress || pressed) && styles.dim,
       ]}
     >
+      <SvgXml xml={logo} width={18} height={18} aria-hidden={true} />
       <Text style={[styles.providerLabel, { color: ink }]}>{label}</Text>
     </Pressable>
   );
@@ -148,6 +153,8 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     height: 48,
     borderRadius: 24,
+    flexDirection: "row",
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
   },

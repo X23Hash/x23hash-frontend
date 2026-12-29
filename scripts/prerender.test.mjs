@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { onRequest } from '../functions/_middleware.ts';
+import { onRequestGet } from '../functions/login/app.ts';
 
 const page = '<html><head><title>X23#</title></head><body><div id="root"></div></body></html>';
 const realFetch = globalThis.fetch;
@@ -53,4 +54,14 @@ test('없는 글은 404, API 장애는 원래 HTML 200이고 둘 다 광고가 �
 });
 test('빈 피드에는 광고 스크립트를 넣지 않는다', async () => {
   assert.equal((await visit('/', ok({ items: [] }))).html, page);
+});
+
+test('Android Apple 로그인 복귀 주소는 정해진 값만 앱으로 넘긴다', async () => {
+  const query = new URLSearchParams({ code: `a"><script>'`, state: 's', next: 'x' });
+  const html = await onRequestGet({ request: new Request(`https://x23hash.blog/login/app?${query}`) }).text();
+  const link = html.match(/href="([^"]*)"/)[1].replaceAll('&amp;', '&');
+  assert.ok(link.startsWith('x23hash://apple-login?'));
+  const to = new URL(link).searchParams;
+  assert.deepEqual([...to], [['code', `a"><script>'`], ['state', 's']]);
+  assert.equal(html.match(/<script>/g).length, 1);
 });
