@@ -6,6 +6,7 @@ import { useFeed } from "@/features/feed/hooks/use-feed";
 import { scenarios, type FeedScenario, type Story } from "@/features/feed/types";
 import { useBellDot } from "@/features/notifications/use-bell-dot";
 import { loadProgress } from "@/features/onboarding/progress";
+import { openPlay, playEnabled } from "@/features/play/play";
 import {
   blockAuthor,
   hidePostServer,
@@ -25,7 +26,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 
 export default function FeedRoute() {
-  const { status } = useSession();
+  const { status, handoffToken } = useSession();
   const ready = status === "ready";
   const { scenario: parameter } = useLocalSearchParams<{ scenario?: string }>();
   const [sheet, setSheet] = useState<{
@@ -130,6 +131,14 @@ export default function FeedRoute() {
         feed={feed}
         bellDot={bellDot}
         onBell={() => router.push("/notifications")}
+        onPlay={
+          playEnabled
+            ? () => {
+                track("feed_play_click");
+                void handoffToken().then(openPlay).catch(() => {});
+              }
+            : undefined
+        }
         onReact={onReact}
         onShare={(story) => {
           track("feed_share_click", { post_id: story.id });
